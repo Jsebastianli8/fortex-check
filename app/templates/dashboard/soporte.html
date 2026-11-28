@@ -1,11 +1,11 @@
-{% extends "layouts/base.html" %}
-{% block title %}Panel Soporte Técnico{% endblock %}
-{% block page_title %}<i class="bi bi-cpu-fill me-2" style="color:var(--accent)"></i>Panel de Soporte Técnico — Métricas
+﻿{% extends "layouts/base.html" %}
+{% block title %}Panel Soporte TÃ©cnico{% endblock %}
+{% block page_title %}<i class="bi bi-cpu-fill me-2" style="color:var(--accent)"></i>Panel de Soporte TÃ©cnico â€” MÃ©tricas
 del Servidor{% endblock %}
 
 {% block content %}
 
-<!-- ── KPI Cards: DS, TPR, PRC ──────────────────────────────────── -->
+<!-- â”€â”€ KPI Cards: DS, TPR, PRC â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
 <div
   style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px;">
 
@@ -17,7 +17,7 @@ del Servidor{% endblock %}
     </div>
     <div id="val-ds" style="font-size: 36px; font-weight: 800; color: #10b981; margin-top: 8px;">--%</div>
     <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px; font-family: monospace;">
-      DS = (Tiempo Activo / Tiempo Total) × 100
+      DS = (Tiempo Activo / Tiempo Total) Ã— 100
     </div>
     <div style="margin-top: 10px; background: rgba(16,185,129,0.1); border-radius: 6px; height: 6px; overflow: hidden;">
       <div id="bar-ds" style="background: #10b981; height: 100%; width: 0%; transition: width 0.8s ease;"></div>
@@ -32,23 +32,23 @@ del Servidor{% endblock %}
     </div>
     <div id="val-tpr" style="font-size: 36px; font-weight: 800; color: #3b82f6; margin-top: 8px;">0 ms</div>
     <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px; font-family: monospace;">
-      TPR = Σ Tiempos / Total Marcados
+      TPR = Î£ Tiempos / Total Marcados
     </div>
     <div style="margin-top: 10px; display: flex; gap: 12px; font-size: 12px;">
       <div><span style="color:var(--text-muted);">Marcados:</span> <strong id="val-total-marc">0</strong></div>
-      <div><span style="color:var(--text-muted);">Días:</span> <strong id="val-dias-metricas">0</strong></div>
+      <div><span style="color:var(--text-muted);">DÃ­as:</span> <strong id="val-dias-metricas">0</strong></div>
     </div>
   </div>
 
-  <!-- Porcentaje de Replicación Cloud (PRC) -->
+  <!-- Porcentaje de ReplicaciÃ³n Cloud (PRC) -->
   <div class="fx-card" style="border-left: 4px solid #8b5cf6; padding: 20px;">
     <div
       style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">
-      <i class="bi bi-cloud-check-fill" style="color:#8b5cf6;"></i> Replicación Cloud (PRC)
+      <i class="bi bi-cloud-check-fill" style="color:#8b5cf6;"></i> ReplicaciÃ³n Cloud (PRC)
     </div>
     <div id="val-prc" style="font-size: 36px; font-weight: 800; color: #8b5cf6; margin-top: 8px;">--%</div>
     <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px; font-family: monospace;">
-      PRC = (LSR / LTE) × 100
+      PRC = (LSR / LTE) Ã— 100
     </div>
     <div style="margin-top: 10px; background: rgba(139,92,246,0.1); border-radius: 6px; height: 6px; overflow: hidden;">
       <div id="bar-prc" style="background: #8b5cf6; height: 100%; width: 0%; transition: width 0.8s ease;"></div>
@@ -57,7 +57,7 @@ del Servidor{% endblock %}
 
 </div>
 
-<!-- ── Controles de Período ──────────────────────────────────────────── -->
+<!-- â”€â”€ Controles de PerÃ­odo â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
 <div style="display:flex;gap:12px;align-items:center;margin-bottom:20px;flex-wrap:wrap;">
   <div class="fx-form-group" style="margin:0;">
     <label class="fx-label">Desde</label>
@@ -70,12 +70,12 @@ del Servidor{% endblock %}
   <div style="align-self:flex-end;">
     <button type="button" class="fx-btn fx-btn-primary" onclick="cargarMetricasSoporte()"
       style="padding:11px 20px;font-weight:600;">
-      <i class="bi bi-arrow-repeat"></i> Actualizar Métricas
+      <i class="bi bi-arrow-repeat"></i> Actualizar MÃ©tricas
     </button>
   </div>
 </div>
 
-<!-- ── Gráficos: Detalle Diario de DS y TPR ──────────────────────────── -->
+<!-- â”€â”€ GrÃ¡ficos: Detalle Diario de DS y TPR â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;" class="dashboard-charts">
   <div class="fx-card">
     <div class="fx-card-header">
@@ -102,14 +102,14 @@ del Servidor{% endblock %}
   </div>
 </div>
 
-<!-- ── Simulador de Marcación Biométrica ──────────────────────────── -->
+<!-- â”€â”€ Consola de Transmisión Biométrica â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
 <div class="fx-card">
   <div class="fx-card-header">
     <span class="fx-card-title">
       <i class="bi bi-play-circle-fill" style="color:#f59e0b;"></i>
-      Marcación Biométrica
+      MarcaciÃ³n BiomÃ©trica
     </span>
-    <span style="font-size:11px;color:var(--text-muted);">Envía marcaciones de prueba para validar el pipeline</span>
+    <span style="font-size:11px;color:var(--text-muted);">Transmisión directa para validación de enlace cliente-servidor</span>
   </div>
   <div style="padding:0;">
 
@@ -123,7 +123,7 @@ del Servidor{% endblock %}
         <input type="datetime-local" id="sim-timestamp" class="fx-input">
       </div>
       <div class="fx-form-group" style="margin:0;">
-        <label class="fx-label">Tipo de Verificación</label>
+        <label class="fx-label">Tipo de VerificaciÃ³n</label>
         <select id="sim-tipo" class="fx-input">
           <option value="Huella">Huella</option>
           <option value="Facial">Facial</option>
@@ -132,14 +132,14 @@ del Servidor{% endblock %}
     </div>
 
     <div style="display:flex;gap:12px;align-items:center;">
-      <button type="button" id="btn-simular" class="fx-btn fx-btn-primary" onclick="simularMarca()"
+      <button type="button" id="btn-transmitir-marca" class="fx-btn fx-btn-primary" onclick="transmitirMarca()"
         style="padding:11px 24px;font-weight:600;">
         <i class="bi bi-send-fill"></i> Enviar Asistencia
       </button>
       <span id="sim-status" style="font-size:12px;color:var(--text-muted);"></span>
     </div>
 
-    <!-- Log de simulaciones -->
+    <!-- Registro de transmisiones -->
     <div id="sim-log"
       style="margin-top:16px;max-height:200px;overflow-y:auto;font-family:monospace;font-size:12px;background:var(--bg-inset);border-radius:8px;padding:12px;display:none;">
     </div>
@@ -154,7 +154,7 @@ del Servidor{% endblock %}
   let dsLineChart = null;
   let tprLineChart = null;
 
-  // ── Cargar métricas del servidor ───────────────────────────────────────
+  // â”€â”€ Cargar mÃ©tricas del servidor â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   async function cargarMetricasSoporte() {
     const desde = document.getElementById('sop-desde').value;
     const hasta = document.getElementById('sop-hasta').value;
@@ -182,7 +182,7 @@ del Servidor{% endblock %}
       const totalMarc = (d.detalle_diario || []).reduce((s, dia) => s + dia.total_marcados_exitosos, 0);
       document.getElementById('val-total-marc').textContent = totalMarc;
 
-      // ── Gráficos diarios ──────────────────────────────────────────
+      // â”€â”€ GrÃ¡ficos diarios â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       const detalle = d.detalle_diario || [];
 
       if (dsLineChart) { dsLineChart.destroy(); dsLineChart = null; }
@@ -261,31 +261,31 @@ del Servidor{% endblock %}
         });
       }
 
-    } catch (e) { console.error('Error cargando métricas de soporte:', e); }
+    } catch (e) { console.error('Error cargando mÃ©tricas de soporte:', e); }
   }
 
-  // ── Simulador de marcación ──────────────────────────────────────────
-  async function simularMarca() {
+  // Transmision de marcacion en tiempo real
+  async function transmitirMarca() {
     const dni = document.getElementById('sim-dni').value.trim();
     const ts = document.getElementById('sim-timestamp').value;
     const tipo = document.getElementById('sim-tipo').value;
     const statusEl = document.getElementById('sim-status');
     const logEl = document.getElementById('sim-log');
-    const btn = document.getElementById('btn-simular');
+    const btn = document.getElementById('btn-transmitir-marca');
 
     if (!dni) {
-      statusEl.innerHTML = '<span style="color:#ef4444;">⚠ Ingresa un DNI válido</span>';
+      statusEl.innerHTML = '<span style="color:#ef4444;">âš  Ingresa un DNI vÃ¡lido</span>';
       return;
     }
 
     btn.disabled = true;
-    statusEl.innerHTML = '<span style="color:var(--text-muted);">⏳ Enviando simulación...</span>';
+    statusEl.innerHTML = '<span style="color:var(--text-muted);">â³ Transmitiendo evento...</span>';
 
     try {
       const body = { dni, tipo_verificacion: tipo };
       if (ts) body.timestamp = ts.replace('T', 'T');
 
-      const resp = await fetch('/api/dashboard/soporte/simular_marca', {
+      const resp = await fetch('/api/dashboard/soporte/registrar_marcacion', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -297,25 +297,25 @@ del Servidor{% endblock %}
         const cloudTag = d.replicado_cloud
           ? '<span style="color:#38bdf8;font-size:11px;margin-left:6px;"><i class="bi bi-cloud-check-fill"></i> Cloud OK</span>'
           : '<span style="color:#94a3b8;font-size:11px;margin-left:6px;"><i class="bi bi-hdd-fill"></i> Local</span>';
-        statusEl.innerHTML = `<span style="color:#10b981;">✓ Marcación registrada (${d.tiempo_respuesta_ms} ms)</span> ${cloudTag}`;
+        statusEl.innerHTML = `<span style="color:#10b981;">âœ“ MarcaciÃ³n registrada (${d.tiempo_respuesta_ms} ms)</span> ${cloudTag}`;
         logEl.style.display = 'block';
         const entry = document.createElement('div');
         entry.style.cssText = 'padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);';
         const now = new Date().toLocaleTimeString('es-PE');
-        entry.innerHTML = `<span style="color:#10b981;">✓</span> [${now}] ${d.empleado} — ${d.tipo_marca.toUpperCase()} via ${d.tipo_verificacion} <span style="color:var(--text-muted);">(${d.tiempo_respuesta_ms}ms)</span> ${cloudTag}`;
+        entry.innerHTML = `<span style="color:#10b981;">âœ“</span> [${now}] ${d.empleado} â€” ${d.tipo_marca.toUpperCase()} via ${d.tipo_verificacion} <span style="color:var(--text-muted);">(${d.tiempo_respuesta_ms}ms)</span> ${cloudTag}`;
         logEl.insertBefore(entry, logEl.firstChild);
       } else {
-        statusEl.innerHTML = `<span style="color:#ef4444;">✕ ${d.error}</span>`;
+        statusEl.innerHTML = `<span style="color:#ef4444;">âœ• ${d.error}</span>`;
       }
 
     } catch (e) {
-      statusEl.innerHTML = `<span style="color:#ef4444;">✕ Error de red: ${e.message}</span>`;
+      statusEl.innerHTML = `<span style="color:#ef4444;">âœ• Error de red: ${e.message}</span>`;
     } finally {
       btn.disabled = false;
     }
   }
 
-  // ── Inicialización ───────────────────────────────────────────────────
+  // â”€â”€ InicializaciÃ³n â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   document.addEventListener('DOMContentLoaded', () => {
     cargarMetricasSoporte();
   });

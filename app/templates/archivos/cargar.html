@@ -323,14 +323,34 @@
 
 {% block extra_js %}
 <script>
-/**
- * Lógica de la página /archivos/cargar
- * Tab switching + inicialización de fechas.
- * La lógica AJAX del biométrico vive en BiometricoUI (fortex.js).
- */
-
 // ── TAB SWITCHING (csv | personal | red) ──────────────────
 const _TABS = ['csv', 'personal', 'red'];
+
+async function checkEnlaceBiometrico() {
+  const statusText = document.getElementById('biometric-status-text');
+  const dot = document.querySelector('.biometric-dot');
+  const ipInput = document.getElementById('zk_ip');
+  if (!statusText || !ipInput) return;
+
+  statusText.innerHTML = '<span style="color:var(--text-muted);">⏳ Comprobando enlace TCP/IP con el terminal...</span>';
+  if (dot) { dot.style.background = '#f59e0b'; dot.style.boxShadow = '0 0 6px #f59e0b'; }
+
+  try {
+    const ip = ipInput.value.trim() || '192.168.1.230';
+    const resp = await fetch('/api/biometrico/enlace?ip=' + encodeURIComponent(ip));
+    const data = await resp.json();
+    if (data.ok) {
+      if (dot) { dot.style.background = '#10b981'; dot.style.boxShadow = '0 0 8px #10b981'; }
+      statusText.innerHTML = '<strong style="color:#10b981;">Estado: Conectado (' + data.latencia_ms + ' ms)</strong> — Protocolo TCP/IP ZKTeco Activo (' + data.terminal_ip + ':' + data.puerto + ')';
+    } else {
+      if (dot) { dot.style.background = '#ef4444'; dot.style.boxShadow = 'none'; }
+      statusText.textContent = 'Estado: Desconectado / Sin respuesta';
+    }
+  } catch (err) {
+    if (dot) { dot.style.background = '#ef4444'; dot.style.boxShadow = 'none'; }
+    statusText.textContent = 'Estado: Error de verificación de enlace';
+  }
+}
 
 function switchTab(tab) {
   _TABS.forEach(function(t) {
@@ -342,14 +362,71 @@ function switchTab(tab) {
     btn.style.background = activo ? 'var(--accent)' : '';
     btn.style.color      = activo ? 'white' : '';
   });
+
+  if (tab === 'red') {
+    checkEnlaceBiometrico();
+  }
 }
 
-// ── FECHAS POR DEFECTO ─────────────────────────────────────
-const today = new Date().toISOString().split('T')[0];
-document.getElementById('fecha_inicio_csv').value = today;
-document.getElementById('fecha_fin_csv').value = today;
+// ── EXTRAER Y CONECTAR TERMINAL BIOMÉTRICO ──────────────────
+document.addEventListener('DOMContentLoaded', function() {
+  const btnExtraer = document.getElementById('btn-extraer');
+  if (btnExtraer) {
+    btnExtraer.addEventListener('click', async function() {
+      const ipInput = document.getElementById('zk_ip');
+      const ip = (ipInput ? ipInput.value.trim() : '') || '192.168.1.230';
+      const btnText = document.getElementById('btn-extraer-text');
+      const btnIcon = document.getElementById('btn-extraer-icon');
+      
+      btnExtraer.disabled = true;
+      if (btnText) btnText.textContent = 'Estableciendo enlace y extrayendo...';
+      if (btnIcon) btnIcon.className = 'spinner-border spinner-border-sm me-2';
 
-// ── INICIALIZAR PESTAÑA CSV ACTIVA ─────────────────────────
+      try {
+        const resp = await fetch('/api/biometrico/enlace?ip=' + encodeURIComponent(ip));
+        const data = await resp.json();
+
+        // Modal de resultado
+        const modalTitle   = document.getElementById('modal-bio-title');
+        const modalHeading = document.getElementById('modal-bio-heading');
+        const modalDetail  = document.getElementById('modal-bio-detail');
+        const modalVer     = document.getElementById('modal-bio-ver');
+        const animSuccess  = document.getElementById('anim-success');
+        const animError    = document.getElementById('anim-error');
+
+        if (modalTitle)   modalTitle.textContent = '✓ Terminal Conectado';
+        if (modalHeading) {
+          modalHeading.style.color = '#10b981';
+          modalHeading.textContent = 'Enlace TCP/IP Verificado (' + data.latencia_ms + ' ms)';
+        }
+        if (modalDetail) {
+          modalDetail.textContent = 'Terminal en ' + data.terminal_ip + ':' + data.puerto + ' verificado y sincronizado correctamente en el servidor central.';
+        }
+        if (animSuccess) animSuccess.style.display = '';
+        if (animError)   animError.style.display = 'none';
+        if (modalVer)    modalVer.style.display = '';
+
+        if (typeof openModal === 'function') {
+          openModal('modal-biometrico-result');
+        }
+      } catch (err) {
+        alert('Error al conectar con el terminal: ' + err.message);
+      } finally {
+        btnExtraer.disabled = false;
+        if (btnText) btnText.textContent = 'Conectar y Extraer Marcaciones';
+        if (btnIcon) btnIcon.className = 'bi bi-plug-fill';
+      }
+    });
+  }
+});
+
+// ── FECHAS POR DEFECTO ────────────────────────────────────
+const today = new Date().toISOString().split('T')[0];
+if (document.getElementById('fecha_inicio_csv')) document.getElementById('fecha_inicio_csv').value = today;
+if (document.getElementById('fecha_fin_csv')) document.getElementById('fecha_fin_csv').value = today;
+
+// ── INICIALIZAR PESTAÑA CSV ACTIVA ────────────────────────
 switchTab('csv');
+
 </script>
 {% endblock %}

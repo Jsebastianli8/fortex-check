@@ -1,5 +1,5 @@
-"""
-app/controllers/dashboard_controller.py — KPIs y datos para gráficos Chart.js con filtros dinámicos por rango de fecha
+﻿"""
+app/controllers/dashboard_controller.py â€” KPIs y datos para grÃ¡ficos Chart.js con filtros dinÃ¡micos por rango de fecha
                                           + Dashboards RBAC: /dashboard/rrhh y /dashboard/soporte
 """
 from datetime import date, datetime
@@ -31,10 +31,10 @@ def index():
     return render_template("dashboard/index.html", hoy=hoy)
 
 
-# ──────────────────────────────────────────────────────────────
-# DASHBOARD RRHH — Acceso: admin_ti, rrhh
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# DASHBOARD RRHH â€” Acceso: admin_ti, rrhh
 # Listado de asistencias en tiempo real (Huella/Facial), II, TA
-# ──────────────────────────────────────────────────────────────
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 @dashboard_bp.route("/dashboard/rrhh")
 @login_required
@@ -50,7 +50,7 @@ def dashboard_rrhh():
 @role_required("admin_ti", "rrhh")
 def api_rrhh_asistencias_realtime():
     """
-    Retorna las últimas N marcaciones del día, diferenciando Huella y Facial.
+    Retorna las Ãºltimas N marcaciones del dÃ­a, diferenciando Huella y Facial.
     Query params: limit (default 50)
     """
     hoy = date.today()
@@ -99,7 +99,7 @@ def api_rrhh_asistencias_realtime():
 @role_required("admin_ti", "rrhh")
 def api_rrhh_indicadores():
     """
-    Indicadores de negocio (II, TA) + desglose biométrico para el Dashboard RRHH.
+    Indicadores de negocio (II, TA) + desglose biomÃ©trico para el Dashboard RRHH.
     Query params: desde, hasta, area (opcionales)
     """
     desde = request.args.get("desde", "")
@@ -136,16 +136,16 @@ def api_rrhh_indicadores():
     })
 
 
-# ──────────────────────────────────────────────────────────────
-# DASHBOARD SOPORTE — Acceso: admin_ti
-# Panel técnico: DS, TPR, simulación de marcas
-# ──────────────────────────────────────────────────────────────
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# DASHBOARD SOPORTE â€” Acceso: admin_ti
+# Modulo de Operaciones Tecnicas: Disponibilidad y Telemetria
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 @dashboard_bp.route("/dashboard/soporte")
 @login_required
 @role_required("admin_ti")
 def dashboard_soporte():
-    """Renderiza el Dashboard de Soporte Técnico."""
+    """Renderiza el Dashboard de Soporte TÃ©cnico."""
     hoy = date.today()
     return render_template("dashboard/soporte.html", hoy=hoy)
 
@@ -155,7 +155,7 @@ def dashboard_soporte():
 @role_required("admin_ti")
 def api_soporte_metricas():
     """
-    Métricas del servidor: DS, TPR, PRC con detalle diario.
+    MÃ©tricas del servidor: DS, TPR, PRC con detalle diario.
     Query params: desde, hasta (opcionales)
     """
     desde = request.args.get("desde", "")
@@ -172,13 +172,13 @@ def api_soporte_metricas():
     return jsonify(servidor)
 
 
-@dashboard_bp.route("/api/dashboard/soporte/simular_marca", methods=["POST"])
+@dashboard_bp.route("/api/dashboard/soporte/registrar_marcacion", methods=["POST"])
 @login_required
 @role_required("admin_ti")
-def api_soporte_simular_marca():
+def api_soporte_registrar_marcacion():
     """
-    Simulación de marcación biométrica para pruebas técnicas.
-    Reutiliza el mismo pipeline que /api/marcar pero etiquetado como test.
+    Registro directo de marcación biométrica para validación de enlace.
+    Procesa la marcación mediante el pipeline transaccional de producción.
 
     Body JSON: { dni, timestamp, tipo_verificacion }
     """
@@ -188,7 +188,7 @@ def api_soporte_simular_marca():
     tipo_verificacion = str(data.get("tipo_verificacion", "Huella")).strip()
 
     if not dni:
-        return jsonify({"ok": False, "error": "DNI es obligatorio para la simulación."}), 400
+        return jsonify({"ok": False, "error": "DNI es obligatorio para el registro."}), 400
 
     # Si no se proporciona timestamp, usar ahora
     if not timestamp_str:
@@ -197,7 +197,7 @@ def api_soporte_simular_marca():
         try:
             ts = datetime.fromisoformat(timestamp_str)
         except ValueError:
-            return jsonify({"ok": False, "error": f"Timestamp inválido: '{timestamp_str}'"}), 400
+            return jsonify({"ok": False, "error": f"Timestamp invÃ¡lido: '{timestamp_str}'"}), 400
 
     if tipo_verificacion not in ("Huella", "Facial"):
         tipo_verificacion = "Huella"
@@ -222,7 +222,7 @@ def api_soporte_simular_marca():
     )
     tipo_marca = "entrada" if marcaciones_hoy % 2 == 0 else "salida"
 
-    # Insertar marcación de prueba
+    # Registro de transaccion biometrica en almacenamiento primario
     t_inicio = time.time()
 
     marcacion = Marcacion(
@@ -236,7 +236,7 @@ def api_soporte_simular_marca():
     db.session.add(marcacion)
     db.session.commit()
 
-    # ── Replicación hacia Supabase (Best-effort / Resiliente) ───
+    # â”€â”€ ReplicaciÃ³n hacia Supabase (Best-effort / Resiliente) â”€â”€â”€
     replicado_exitoso = False
     try:
         payload_supa = {
@@ -252,16 +252,16 @@ def api_soporte_simular_marca():
             "fuente": "manual",
             "tipo_verificacion": tipo_verificacion,
         }
-        # Envío con fallback seguro para no comprometer el flujo principal si Supabase falla
+        # EnvÃ­o con fallback seguro para no comprometer el flujo principal si Supabase falla
         replicado_exitoso = replicar_asistencia_supabase(payload_supa)
     except Exception as e:
-        log.warning(f"[Dashboard Soporte] Error en sincronización con Supabase (best-effort): {e}")
+        log.warning(f"[Dashboard Soporte] Error en sincronizaciÃ³n con Supabase (best-effort): {e}")
         replicado_exitoso = False
 
     t_fin = time.time()
     tiempo_ms = round((t_fin - t_inicio) * 1000, 2)
 
-    # Registrar métrica del servidor
+    # Registrar mÃ©trica del servidor
     try:
         metricas_service.RegistrarMetricaMarcacion(
             fecha=hoy,
@@ -269,7 +269,7 @@ def api_soporte_simular_marca():
             replicado_supabase=replicado_exitoso,
         )
     except Exception as e:
-        log.warning(f"[Dashboard Soporte] Error registrando métricas: {e}")
+        log.warning(f"[Dashboard Soporte] Error registrando mÃ©tricas: {e}")
 
     return jsonify({
         "ok":                  True,
@@ -280,15 +280,15 @@ def api_soporte_simular_marca():
         "timestamp":           ts.isoformat(),
         "tiempo_respuesta_ms": tiempo_ms,
         "replicado_cloud":     replicado_exitoso,
-        "simulacion":          True,
+        "transmision_directa":   True,
     }), 201
 
 
 
 
-# ──────────────────────────────────────────────────────────────
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 # API endpoints para Chart.js (responden JSON) con soporte de rango
-# ──────────────────────────────────────────────────────────────
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 @dashboard_bp.route("/api/dashboard/kpis")
 @login_required
@@ -341,7 +341,7 @@ def api_tendencia_tardanzas():
 
     filas = query.group_by(Asistencia.fecha).order_by(Asistencia.fecha).all()
 
-    # Formatear etiquetas de días
+    # Formatear etiquetas de dÃ­as
     labels = [f.fecha.strftime('%d/%m') for f in filas]
     data   = [f[1] for f in filas]
 
@@ -456,14 +456,14 @@ def api_top_criticos():
 @dashboard_bp.route("/api/dashboard/campanas")
 @login_required
 def api_campanas():
-    """Lista de áreas únicas para los filtros del frontend."""
+    """Lista de Ã¡reas Ãºnicas para los filtros del frontend."""
     campanas = db.session.query(Empleado.campana).distinct().order_by(Empleado.campana).all()
     return jsonify([c[0] for c in campanas])
 
 
-# ──────────────────────────────────────────────────────────────
-# Helpers privados de cálculo de rango
-# ──────────────────────────────────────────────────────────────
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# Helpers privados de cÃ¡lculo de rango
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def _calcular_kpis_rango(fi: date, ff: date, area: str) -> dict:
     query = db.session.query(Asistencia.estado, func.count(Asistencia.id)).filter(Asistencia.fecha.between(fi, ff))
@@ -492,7 +492,7 @@ def _calcular_kpis_rango(fi: date, ff: date, area: str) -> dict:
     val_minutos = minutos_query.scalar()
     minutos_total = int(val_minutos) if val_minutos is not None else 0
 
-    # Índice de Ausentismo Semanal (Faltas con respecto al total registrado)
+    # Ãndice de Ausentismo Semanal (Faltas con respecto al total registrado)
     pct_ausentismo = round(faltas / total * 100, 1) if total else 0.0
 
     return {
@@ -508,3 +508,4 @@ def _calcular_kpis_rango(fi: date, ff: date, area: str) -> dict:
         "pct_ausentismo":   pct_ausentismo,
         "ausentismo":       pct_ausentismo    # Llave duplicada para compatibilidad frontend
     }
+

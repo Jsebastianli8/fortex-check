@@ -1,11 +1,11 @@
-"""
+﻿"""
 app/services/procesamiento_service.py
-Cruce de marcaciones biométricas vs horarios asignados.
+Cruce de marcaciones biomÃ©tricas vs horarios asignados.
 
 Estrategia RAM-safe:
   - Procesa en chunks de CHUNK_SIZE registros para no saturar la memoria
   - Usa upsert (INSERT ... ON DUPLICATE KEY UPDATE) para idempotencia
-  - Lógica: si entrada_real > entrada_esperada + tolerancia → TARDANZA
+  - LÃ³gica: si entrada_real > entrada_esperada + tolerancia â†’ TARDANZA
 
 REFACTORIZADO: Funciones renombradas a CamelCase (v2.0)
 """
@@ -22,7 +22,7 @@ from app.models.asistencia import Asistencia
 
 log = logging.getLogger(__name__)
 
-CHUNK_SIZE = 500   # Registros por chunk — ajustable
+CHUNK_SIZE = 500   # Registros por chunk â€” ajustable
 
 
 def ProcesarRango(fecha_inicio: date, fecha_fin: date) -> dict:
@@ -34,13 +34,13 @@ def ProcesarRango(fecha_inicio: date, fecha_fin: date) -> dict:
     """
     contadores = {"presentes": 0, "tardanzas": 0, "faltas": 0, "sin_horario": 0, "procesados": 0}
 
-    # Obtener lista de días en el rango
+    # Obtener lista de dÃ­as en el rango
     dias = _GenerarDias(fecha_inicio, fecha_fin)
 
     for dia in dias:
-        dia_semana = dia.weekday()  # 0=Lunes … 6=Domingo — validado en rango [0, 6]
+        dia_semana = dia.weekday()  # 0=Lunes â€¦ 6=Domingo â€” validado en rango [0, 6]
 
-        # Cargar solo los empleados con horario ese día (chunk por página)
+        # Cargar solo los empleados con horario ese dÃ­a (chunk por pÃ¡gina)
         offset = 0
         while True:
             horarios_dia = (
@@ -68,7 +68,7 @@ def ProcesarRango(fecha_inicio: date, fecha_fin: date) -> dict:
 
 def ProcesarMarcacionEnVivo(biometrico_id: int, timestamp: datetime):
     """
-    Procesa inmediatamente la asistencia para un empleado específico tras una marcación en vivo.
+    Procesa inmediatamente la asistencia para un empleado especÃ­fico tras una marcaciÃ³n en vivo.
     Actualiza la tabla 'asistencias' calculando el estado (Presente/Tardanza).
     """
     dia = timestamp.date()
@@ -77,7 +77,7 @@ def ProcesarMarcacionEnVivo(biometrico_id: int, timestamp: datetime):
     # Buscar empleado por biometrico_id
     emp = Empleado.query.filter_by(biometrico_id=biometrico_id, activo=True).first()
     if not emp:
-        # El empleado no existe (ej. UserID 375). Crear uno temporal/dummy.
+        # El empleado no existe en el catálogo maestro. Crear registro preliminar.
         emp = Empleado(
             dni=f"UNK-{biometrico_id}",
             nombre="Usuario",
@@ -125,12 +125,12 @@ def ProcesarMarcacionEnVivo(biometrico_id: int, timestamp: datetime):
 
 def _ProcesarEmpleadoDia(horario: Horario, dia: date) -> str:
     """
-    Cruza las marcaciones de un empleado en un día con su horario.
+    Cruza las marcaciones de un empleado en un dÃ­a con su horario.
     Retorna el estado resultante como string.
     """
     empleado_id = horario.empleado_id
 
-    # Buscar marcaciones del día (00:00 a 23:59)
+    # Buscar marcaciones del dÃ­a (00:00 a 23:59)
     inicio_dia = datetime.combine(dia, datetime.min.time())
     fin_dia    = datetime.combine(dia, datetime.max.time())
 
@@ -150,13 +150,13 @@ def _ProcesarEmpleadoDia(horario: Horario, dia: date) -> str:
     m_entrada = entradas[0] if entradas else None
     m_salida  = salidas[-1] if salidas else None
 
-    # ── Cálculo de estado ──────────────────────────────────────────────────
+    # â”€â”€ CÃ¡lculo de estado â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     estado, minutos_retraso = _CalcularEstado(horario, m_entrada)
 
     hora_entrada_real = m_entrada.timestamp_marcacion.time() if m_entrada else None
     hora_salida_real  = m_salida.timestamp_marcacion.time()  if m_salida  else None
 
-    # ── Upsert en asistencias ──────────────────────────────────────────────
+    # â”€â”€ Upsert en asistencias â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     asistencia = Asistencia.query.filter_by(
         empleado_id=empleado_id, fecha=dia
     ).first()
@@ -165,7 +165,7 @@ def _ProcesarEmpleadoDia(horario: Horario, dia: date) -> str:
         asistencia = Asistencia(empleado_id=empleado_id, fecha=dia)
         db.session.add(asistencia)
 
-    # Solo actualiza si no está justificado (protege cambios manuales)
+    # Solo actualiza si no estÃ¡ justificado (protege cambios manuales)
     if asistencia.estado != "justificado":
         asistencia.estado           = estado
         asistencia.minutos_retraso  = minutos_retraso
@@ -183,10 +183,10 @@ def _ProcesarEmpleadoDia(horario: Horario, dia: date) -> str:
 
 def _CalcularEstado(horario: Horario, m_entrada: Optional[Marcacion]) -> Tuple[str, int]:
     """
-    Aplica la lógica de negocio:
-        - Sin marcación → FALTA
-        - entrada_real <= entrada_esperada + tolerancia → PRESENTE
-        - entrada_real > entrada_esperada + tolerancia → TARDANZA
+    Aplica la lÃ³gica de negocio:
+        - Sin marcaciÃ³n â†’ FALTA
+        - entrada_real <= entrada_esperada + tolerancia â†’ PRESENTE
+        - entrada_real > entrada_esperada + tolerancia â†’ TARDANZA
     """
     if m_entrada is None:
         return "falta", 0
@@ -208,7 +208,7 @@ def _CalcularEstado(horario: Horario, m_entrada: Optional[Marcacion]) -> Tuple[s
 
 def _GenerarDias(fecha_inicio: date, fecha_fin: date):
     """
-    Genera todos los días en el rango [inicio, fin] inclusive.
+    Genera todos los dÃ­as en el rango [inicio, fin] inclusive.
     dia_semana resultante siempre en [0, 6] (0=Lunes, 6=Domingo).
     """
     actual = fecha_inicio
@@ -228,7 +228,7 @@ def ImportarMarcacionesDesdeLista(registros: list) -> Tuple[int, int, list]:
     omitidos   = 0
     errores    = []
 
-    # Cachear mapa biometrico_id → empleado_id para evitar N queries
+    # Cachear mapa biometrico_id â†’ empleado_id para evitar N queries
     empleados_map = {
         e.biometrico_id: e.id
         for e in Empleado.query.filter(Empleado.biometrico_id.isnot(None)).all()
@@ -273,3 +273,4 @@ def ImportarMarcacionesDesdeLista(registros: list) -> Tuple[int, int, list]:
     db.session.commit()
     log.info(f"Import completo: {insertados} insertadas, {omitidos} omitidas, {len(errores)} errores.")
     return insertados, omitidos, errores
+
