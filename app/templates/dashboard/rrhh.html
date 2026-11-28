@@ -1,0 +1,311 @@
+{% extends "layouts/base.html" %}
+{% block title %}Panel RRHH — Asistencias en Tiempo Real{% endblock %}
+{% block page_title %}<i class="bi bi-person-badge-fill me-2" style="color:var(--accent)"></i>Panel RRHH — Asistencias &amp; Indicadores{% endblock %}
+
+{% block content %}
+
+<!-- ── KPI Cards: II, TA y Desglose Biométrico ──────────────────────────── -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
+
+  <!-- Índice de Impuntualidad (II) -->
+  <div class="fx-card" style="border-left: 4px solid #f59e0b; padding: 20px;">
+    <div style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">
+      <i class="bi bi-clock-fill" style="color:#f59e0b;"></i> Índice de Impuntualidad (II)
+    </div>
+    <div id="val-ii" style="font-size: 32px; font-weight: 800; color: #f59e0b; margin-top: 8px;">--%</div>
+    <div id="formula-ii" style="font-size: 10px; color: var(--text-muted); margin-top: 4px; font-family: monospace;">
+      II = (PT / TPA) × 100
+    </div>
+    <div style="margin-top: 10px; display: flex; gap: 12px; font-size: 12px;">
+      <div><span style="color:var(--text-muted);">PT:</span> <strong id="val-pt">0</strong></div>
+      <div><span style="color:var(--text-muted);">TPA:</span> <strong id="val-tpa">0</strong></div>
+    </div>
+  </div>
+
+  <!-- Tasa de Ausentismo (TA) -->
+  <div class="fx-card" style="border-left: 4px solid #ef4444; padding: 20px;">
+    <div style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">
+      <i class="bi bi-person-x-fill" style="color:#ef4444;"></i> Tasa de Ausentismo (TA)
+    </div>
+    <div id="val-ta" style="font-size: 32px; font-weight: 800; color: #ef4444; margin-top: 8px;">--%</div>
+    <div id="formula-ta" style="font-size: 10px; color: var(--text-muted); margin-top: 4px; font-family: monospace;">
+      TA = (TDI / TDL) × 100
+    </div>
+    <div style="margin-top: 10px; display: flex; gap: 12px; font-size: 12px;">
+      <div><span style="color:var(--text-muted);">Faltas:</span> <strong id="val-faltas">0</strong></div>
+      <div><span style="color:var(--text-muted);">Programados:</span> <strong id="val-prog">0</strong></div>
+    </div>
+  </div>
+
+  <!-- Verificaciones por Huella -->
+  <div class="fx-card" style="border-left: 4px solid #10b981; padding: 20px;">
+    <div style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">
+      <i class="bi bi-fingerprint" style="color:#10b981;"></i> Marcaciones — Huella
+    </div>
+    <div id="val-huella" style="font-size: 32px; font-weight: 800; color: #10b981; margin-top: 8px;">0</div>
+    <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">Verificaciones biométricas por huella dactilar</div>
+  </div>
+
+  <!-- Verificaciones por Facial -->
+  <div class="fx-card" style="border-left: 4px solid #8b5cf6; padding: 20px;">
+    <div style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">
+      <i class="bi bi-webcam-fill" style="color:#8b5cf6;"></i> Marcaciones — Facial
+    </div>
+    <div id="val-facial" style="font-size: 32px; font-weight: 800; color: #8b5cf6; margin-top: 8px;">0</div>
+    <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">Verificaciones biométricas por reconocimiento facial</div>
+  </div>
+
+</div>
+
+<!-- ── Controles de Período ──────────────────────────────────────────── -->
+<div style="display:flex;gap:12px;align-items:center;margin-bottom:20px;flex-wrap:wrap;">
+  <div class="fx-form-group" style="margin:0;">
+    <label class="fx-label">Desde</label>
+    <input type="date" id="rrhh-desde" class="fx-input" value="{{ hoy.isoformat() }}" style="width:160px;">
+  </div>
+  <div class="fx-form-group" style="margin:0;">
+    <label class="fx-label">Hasta</label>
+    <input type="date" id="rrhh-hasta" class="fx-input" value="{{ hoy.isoformat() }}" style="width:160px;">
+  </div>
+  <div class="fx-form-group" style="margin:0;flex:1;min-width:160px;">
+    <label class="fx-label">Área</label>
+    <select id="rrhh-area" class="fx-input">
+      <option value="">Todas las áreas</option>
+    </select>
+  </div>
+  <div style="align-self:flex-end;">
+    <button type="button" class="fx-btn fx-btn-primary" onclick="cargarDatosRRHH()" style="padding:11px 20px;font-weight:600;">
+      <i class="bi bi-arrow-repeat"></i> Actualizar
+    </button>
+  </div>
+</div>
+
+<!-- ── Gráfico: Distribución Huella vs Facial ──────────────────────────── -->
+<div style="display:grid;grid-template-columns:2fr 3fr;gap:24px;margin-bottom:24px;" class="dashboard-charts">
+  <div class="fx-card">
+    <div class="fx-card-header">
+      <span class="fx-card-title">
+        <i class="bi bi-pie-chart-fill" style="color:#8b5cf6;"></i>
+        Desglose Biométrico (Huella vs Facial)
+      </span>
+    </div>
+    <div style="height:260px;position:relative;display:flex;align-items:center;justify-content:center;">
+      <canvas id="chart-bio-donut"></canvas>
+    </div>
+  </div>
+
+  <!-- Resumen de Estados -->
+  <div class="fx-card">
+    <div class="fx-card-header">
+      <span class="fx-card-title">
+        <i class="bi bi-bar-chart-fill" style="color:#3b82f6;"></i>
+        Resumen de Estados de Asistencia
+      </span>
+    </div>
+    <div style="height:260px;position:relative;">
+      <canvas id="chart-estados-bar"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ── Tabla de Asistencias en Tiempo Real ──────────────────────────── -->
+<div class="fx-card">
+  <div class="fx-card-header" style="display:flex;justify-content:space-between;align-items:center;">
+    <span class="fx-card-title">
+      <i class="bi bi-broadcast-pin" style="color:#10b981;"></i>
+      Marcaciones en Tiempo Real — Hoy ({{ hoy.strftime('%d/%m/%Y') }})
+    </span>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span id="rrhh-live-dot" style="width:8px;height:8px;border-radius:50%;background:#10b981;display:inline-block;animation:pulse 2s infinite;"></span>
+      <span style="font-size:11px;color:var(--text-muted);" id="rrhh-live-count">0 marcaciones hoy</span>
+    </div>
+  </div>
+  <div class="table-responsive" style="margin:0; overflow-x:auto; max-height: 400px; overflow-y: auto;">
+    <table class="table" style="color: var(--text-primary); margin-bottom: 0; border-collapse: collapse; width: 100%;">
+      <thead style="position: sticky; top: 0; z-index: 1;">
+        <tr style="border-bottom: 1px solid var(--border); font-size: 11px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; background: var(--bg-card);">
+          <th style="padding: 10px 12px;">Hora</th>
+          <th style="padding: 10px 12px;">Empleado</th>
+          <th style="padding: 10px 12px;">DNI</th>
+          <th style="padding: 10px 12px;">Área</th>
+          <th style="padding: 10px 12px; text-align: center;">Tipo</th>
+          <th style="padding: 10px 12px; text-align: center;">Verificación</th>
+          <th style="padding: 10px 12px; text-align: center;">Fuente</th>
+        </tr>
+      </thead>
+      <tbody id="rrhh-marcaciones-body" style="font-size: 13px;">
+        <!-- Rellenado dinámicamente por JS -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<style>
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let bioDonutChart = null;
+let estadosBarChart = null;
+let rrhhPollingId = null;
+
+// ── Cargar áreas dinámicamente ─────────────────────────────────────────
+async function cargarAreas() {
+  try {
+    const resp = await fetch('/api/dashboard/campanas');
+    const areas = await resp.json();
+    const sel = document.getElementById('rrhh-area');
+    areas.forEach(a => {
+      const opt = document.createElement('option');
+      opt.value = a;
+      opt.textContent = a;
+      sel.appendChild(opt);
+    });
+  } catch(e) { console.error('Error cargando áreas:', e); }
+}
+
+// ── Cargar indicadores II, TA y desglose biométrico ────────────────────
+async function cargarDatosRRHH() {
+  const desde = document.getElementById('rrhh-desde').value;
+  const hasta = document.getElementById('rrhh-hasta').value;
+  const area  = document.getElementById('rrhh-area').value;
+  const params = new URLSearchParams({ desde, hasta, area });
+
+  try {
+    const resp = await fetch(`/api/dashboard/rrhh/indicadores?${params}`);
+    const d = await resp.json();
+
+    // KPIs
+    document.getElementById('val-ii').textContent = `${d.indice_impuntualidad}%`;
+    document.getElementById('formula-ii').textContent =
+      `II = (${d.personal_tardanza} / ${d.total_personal_activo}) × 100 = ${d.indice_impuntualidad}%`;
+    document.getElementById('val-pt').textContent = d.personal_tardanza;
+    document.getElementById('val-tpa').textContent = d.total_personal_activo;
+
+    document.getElementById('val-ta').textContent = `${d.tasa_ausentismo}%`;
+    document.getElementById('formula-ta').textContent =
+      `TA = (${d.total_dias_inasistencia} / ${d.total_dias_programados}) × 100 = ${d.tasa_ausentismo}%`;
+    document.getElementById('val-faltas').textContent = d.total_dias_inasistencia;
+    document.getElementById('val-prog').textContent = d.total_dias_programados;
+
+    document.getElementById('val-huella').textContent = d.verificacion_huella;
+    document.getElementById('val-facial').textContent = d.verificacion_facial;
+
+    // ── Gráfico Donut Biométrico ──────────────────────────────────
+    if (bioDonutChart) { bioDonutChart.destroy(); bioDonutChart = null; }
+    const totalBio = d.verificacion_huella + d.verificacion_facial;
+    if (totalBio > 0) {
+      const ctx = document.getElementById('chart-bio-donut').getContext('2d');
+      bioDonutChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Huella', 'Facial'],
+          datasets: [{
+            data: [d.verificacion_huella, d.verificacion_facial],
+            backgroundColor: ['#10b981', '#8b5cf6'],
+            borderWidth: 0,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '70%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#8b949e', font: { family: 'Inter', size: 12 }, boxWidth: 12 } },
+            tooltip: { backgroundColor: '#161b22', borderColor: '#30363d', borderWidth: 1, titleColor: '#e6edf3', bodyColor: '#8b949e' },
+          },
+        },
+      });
+    }
+
+    // ── Gráfico de Barras de Estados ──────────────────────────────
+    if (estadosBarChart) { estadosBarChart.destroy(); estadosBarChart = null; }
+    const ctx2 = document.getElementById('chart-estados-bar').getContext('2d');
+    estadosBarChart = new Chart(ctx2, {
+      type: 'bar',
+      data: {
+        labels: ['Presentes', 'Tardanzas', 'Faltas', 'Justificados'],
+        datasets: [{
+          label: 'Cantidad',
+          data: [d.presentes, d.tardanzas, d.faltas, d.justificados],
+          backgroundColor: ['rgba(16,185,129,0.7)', 'rgba(245,158,11,0.7)', 'rgba(239,68,68,0.7)', 'rgba(56,189,248,0.7)'],
+          borderColor: ['#10b981', '#f59e0b', '#ef4444', '#38bdf8'],
+          borderWidth: 1,
+          borderRadius: 6,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { backgroundColor: '#161b22', borderColor: '#30363d', borderWidth: 1, titleColor: '#e6edf3', bodyColor: '#8b949e' },
+        },
+        scales: {
+          x: { grid: { color: '#21262d' }, ticks: { color: '#8b949e', font: { family: 'Inter', size: 11 } } },
+          y: { grid: { color: '#21262d' }, ticks: { color: '#8b949e', font: { family: 'Inter', size: 11 } }, beginAtZero: true },
+        },
+      },
+    });
+
+  } catch(e) { console.error('Error cargando indicadores RRHH:', e); }
+}
+
+// ── Polling: Marcaciones en tiempo real ───────────────────────────────
+async function cargarMarcacionesRealtime() {
+  try {
+    const resp = await fetch('/api/dashboard/rrhh/asistencias_tiempo_real?limit=50');
+    const res = await resp.json();
+
+    if (!res.ok) return;
+
+    const tbody = document.getElementById('rrhh-marcaciones-body');
+    tbody.innerHTML = '';
+
+    document.getElementById('rrhh-live-count').textContent = `${res.total} marcaciones hoy`;
+
+    const verificacionBadge = (tipo) => {
+      if (tipo === 'Huella') return '<span style="background:rgba(16,185,129,0.15);color:#10b981;border:1px solid rgba(16,185,129,0.3);padding:3px 8px;border-radius:4px;font-size:11px;font-weight:600;"><i class="bi bi-fingerprint"></i> Huella</span>';
+      if (tipo === 'Facial') return '<span style="background:rgba(139,92,246,0.15);color:#8b5cf6;border:1px solid rgba(139,92,246,0.3);padding:3px 8px;border-radius:4px;font-size:11px;font-weight:600;"><i class="bi bi-webcam"></i> Facial</span>';
+      return '<span style="color:var(--text-muted);font-size:11px;">N/A</span>';
+    };
+
+    const tipoBadge = (tipo) => {
+      if (tipo === 'entrada') return '<span style="background:rgba(16,185,129,0.15);color:#10b981;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:600;">ENTRADA</span>';
+      return '<span style="background:rgba(239,68,68,0.15);color:#f87171;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:600;">SALIDA</span>';
+    };
+
+    res.data.forEach(m => {
+      const tr = document.createElement('tr');
+      tr.style.borderBottom = '1px solid var(--border)';
+      tr.innerHTML = `
+        <td style="padding:10px 12px;font-family:monospace;font-weight:600;">${m.timestamp}</td>
+        <td style="padding:10px 12px;font-weight:500;">${m.empleado}</td>
+        <td style="padding:10px 12px;color:var(--text-secondary);">${m.dni}</td>
+        <td style="padding:10px 12px;color:var(--text-secondary);">${m.campana}</td>
+        <td style="padding:10px 12px;text-align:center;">${tipoBadge(m.tipo_marca)}</td>
+        <td style="padding:10px 12px;text-align:center;">${verificacionBadge(m.tipo_verificacion)}</td>
+        <td style="padding:10px 12px;text-align:center;"><span class="fx-badge fx-badge-outline" style="font-size:10px;">${m.fuente}</span></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+  } catch(e) { console.error('Error cargando marcaciones RT:', e); }
+}
+
+// ── Inicialización ───────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  cargarAreas();
+  cargarDatosRRHH();
+  cargarMarcacionesRealtime();
+  // Polling cada 10 segundos
+  rrhhPollingId = setInterval(cargarMarcacionesRealtime, 10000);
+});
+</script>
+{% endblock %}

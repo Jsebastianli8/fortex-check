@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Reporte de Asistencias — Fortex-Check</title>
+  <style>
+    body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1f2937; margin: 30px; font-size: 13px; background: #ffffff; }
+    h1 { font-size: 22px; margin-bottom: 5px; color: #111827; font-weight: 700; }
+    .meta { color: #4b5563; margin-bottom: 20px; font-size: 11px; border-bottom: 1px solid #e5e7eb; padding-bottom: 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    th, td { border: 1px solid #e5e7eb; padding: 10px 12px; text-align: left; }
+    th { background-color: #f9fafb; font-weight: 600; color: #374151; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+    tr:nth-child(even) { background-color: #f9fafb; }
+    .badge { padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; text-transform: uppercase; display: inline-block; }
+    .badge-presente { background-color: #d1fae5; color: #065f46; }
+    .badge-tardanza { background-color: #fef3c7; color: #92400e; }
+    .badge-falta { background-color: #fee2e2; color: #991b1b; }
+    .badge-justificado { background-color: #e0f2fe; color: #075985; }
+    @media print {
+      .no-print { display: none; }
+      body { margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print" style="margin-bottom: 20px; display: flex; gap: 10px;">
+    <button onclick="window.print()" style="padding: 10px 18px; background: #2563eb; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; font-size:13px; box-shadow: 0 2px 4px rgba(37,99,235,0.2);">🖨️ Imprimir / Guardar como PDF</button>
+    <button onclick="window.close()" style="padding: 10px 18px; background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; border-radius: 4px; cursor: pointer; font-weight: 500; font-size:13px;">✕ Cerrar Ventana</button>
+  </div>
+  
+  <h1>Reporte de Asistencias (Recursos Humanos)</h1>
+  <div class="meta">
+    Generado el: {{ datetime.now().strftime('%d/%m/%Y %H:%M') }} | 
+    Período: {{ filtros.fecha_inicio }} al {{ filtros.fecha_fin }}
+    {% if filtros.campana %} | Área: {{ filtros.campana }}{% endif %}
+    {% if filtros.dni %} | Filtro (DNI/Cód): {{ filtros.dni }}{% endif %}
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Fecha</th>
+        <th>DNI / Cód. Biométrico</th>
+        <th>Empleado</th>
+        <th>Área</th>
+        <th>Estado</th>
+        <th>Entrada</th>
+        <th>Salida</th>
+        <th>Retraso</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in asistencias %}
+      <tr>
+        <td>{{ a.fecha.strftime('%d/%m/%Y') if a.fecha else '' }}</td>
+        <td style="font-family: monospace;">{{ a.empleado.dni if a.empleado else '' }}</td>
+        <td><strong>{{ a.empleado.nombre_completo if a.empleado else '' }}</strong></td>
+        <td>{{ a.empleado.campana if a.empleado else '' }}</td>
+        <td>
+          <span class="badge badge-{{ a.estado }}">{{ a.estado }}</span>
+        </td>
+        <td style="font-family: monospace;">{{ a.hora_entrada_real.strftime('%H:%M') if a.hora_entrada_real else '-' }}</td>
+        <td style="font-family: monospace;">{{ a.hora_salida_real.strftime('%H:%M') if a.hora_salida_real else '-' }}</td>
+        <td style="font-family: monospace; font-weight: 600; color: {% if a.minutos_retraso %}#b45309{% else %}inherit{% endif %};">
+          {{ '+' ~ a.minutos_retraso ~ ' min' if a.minutos_retraso else '-' }}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <script>
+    // Trigger print automatically after load
+    window.onload = function() {
+      setTimeout(() => {
+        window.print();
+      }, 500);
+    }
+  </script>
+</body>
+</html>

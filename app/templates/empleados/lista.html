@@ -1,0 +1,127 @@
+{% extends "layouts/base.html" %}
+{% block title %}Empleados{% endblock %}
+{% block page_title %}<i class="bi bi-people-fill me-2" style="color:var(--accent)"></i>Gestión de Empleados{% endblock
+%}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+  <form method="GET" action="{{ url_for('empleados.lista') }}" onsubmit="event.preventDefault();" style="display:flex;gap:10px;flex-wrap:wrap;">
+    <input type="text" name="q" class="fx-input" placeholder="Buscar por DNI, nombre..." value="{{ busqueda }}"
+      style="width:240px;">
+    <select name="area" class="fx-input" style="width:auto;">
+      <option value="">Todas las áreas</option>
+      {% for c in campanas %}
+      <option value="{{ c }}" {% if c==area_sel %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="fx-btn fx-btn-primary"><i class="bi bi-search"></i></button>
+    {% if busqueda or area_sel %}
+    <a href="{{ url_for('empleados.lista') }}" class="fx-btn fx-btn-ghost"><i class="bi bi-x"></i></a>
+    {% endif %}
+  </form>
+  {% if current_user.puede_editar() %}
+  <a href="{{ url_for('empleados.nuevo') }}" class="fx-btn fx-btn-primary">
+    <i class="bi bi-person-plus-fill"></i> Nuevo Empleado
+  </a>
+  {% endif %}
+</div>
+
+<div class="fx-card">
+  <div class="fx-card-header">
+    <span class="fx-card-title">
+      <i class="bi bi-table" style="color:var(--accent)"></i>
+      Directorio de Empleados ({{ empleados|length }})
+    </span>
+  </div>
+  <div class="fx-table-wrapper">
+    <table id="tabla-empleados" class="fx-table">
+      <thead>
+        <tr>
+          <th>DNI</th>
+          <th>Nombre Completo</th>
+          <th>Área</th>
+          <th>Cargo</th>
+          <th>ID Biométrico</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for emp in empleados %}
+        <tr>
+          <td style="font-family:monospace;font-weight:600;">{{ emp.dni }}</td>
+          <td>{{ emp.nombre_completo }}</td>
+          <td><span style="font-size:12px;color:var(--text-secondary);">{{ emp.campana }}</span></td>
+          <td style="font-size:12.5px;color:var(--text-secondary);">{{ emp.cargo or '-' }}</td>
+          <td style="font-family:monospace;font-size:12px;color:var(--text-muted);">{{ emp.biometrico_id or '—' }}</td>
+          <td>
+            {% if emp.activo %}
+            <span class="fx-badge badge-presente">✓ Activo</span>
+            {% else %}
+            <span class="fx-badge badge-falta">✗ Inactivo</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              {% if current_user.puede_editar() %}
+              <a href="{{ url_for('empleados.editar', emp_id=emp.id) }}"
+                class="fx-btn fx-btn-ghost fx-btn-sm fx-btn-icon" title="Editar">
+                <i class="bi bi-pencil-fill"></i>
+              </a>
+              <a href="{{ url_for('empleados.horarios', emp_id=emp.id) }}"
+                class="fx-btn fx-btn-ghost fx-btn-sm fx-btn-icon" title="Horarios">
+                <i class="bi bi-clock-fill" style="color:var(--warning);"></i>
+              </a>
+              {% endif %}
+              <a href="{{ url_for('asistencias.lista', dni=emp.dni) }}"
+                class="fx-btn fx-btn-ghost fx-btn-sm fx-btn-icon" title="Ver asistencias">
+                <i class="bi bi-calendar3" style="color:var(--info);"></i>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // Inicializar datatable y guardar referencia
+    if (typeof $ !== 'undefined') {
+      const table = $('#tabla-empleados').DataTable({
+        language: {
+          url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json',
+        },
+        pageLength: 25,
+        order: [[1, 'asc']],
+        dom: '<"fx-dt-top"l>rt<"fx-dt-bottom"ip>', // remover el buscador por defecto para usar el nuestro
+      });
+
+      // Capturar cambio en el selector de áreas
+      $('select[name="area"]').on('change', function() {
+        const val = $(this).val();
+        table.column(2).search(val ? '^' + val + '$' : '', true, false).draw();
+      });
+
+      // Capturar entrada en el buscador rápido (híbrido DNI, Nombre, ID Biométrico)
+      $('input[name="q"]').on('input', function() {
+        table.search(this.value).draw();
+      });
+      
+      // Aplicar filtro inicial si existe
+      const initialArea = $('select[name="area"]').val();
+      if (initialArea) {
+        table.column(2).search('^' + initialArea + '$', true, false).draw();
+      }
+      const initialQuery = $('input[name="q"]').val();
+      if (initialQuery) {
+        table.search(initialQuery).draw();
+      }
+    }
+  });
+</script>
+{% endblock %}

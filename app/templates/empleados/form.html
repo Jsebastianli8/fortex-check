@@ -1,0 +1,78 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block page_title %}<i class="bi bi-person-fill me-2" style="color:var(--accent)"></i>{{ titulo }}{% endblock %}
+
+{% block content %}
+<div style="max-width:600px;margin:0 auto;">
+  <div class="fx-card">
+    <div class="fx-card-header">
+      <span class="fx-card-title">{{ titulo }}</span>
+      <a href="{{ url_for('empleados.lista') }}" class="fx-btn fx-btn-ghost fx-btn-sm">
+        <i class="bi bi-arrow-left"></i> Volver
+      </a>
+    </div>
+
+    <form method="POST">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="fx-form-group">
+          <label class="fx-label" for="apellido">Apellido <span style="color:var(--danger);">*</span></label>
+          <input type="text" id="apellido" name="apellido" class="fx-input" required
+                 value="{{ empleado.apellido if empleado else '' }}" placeholder="Pérez">
+        </div>
+        <div class="fx-form-group">
+          <label class="fx-label" for="nombre">Nombre <span style="color:var(--danger);">*</span></label>
+          <input type="text" id="nombre" name="nombre" class="fx-input" required
+                 value="{{ empleado.nombre if empleado else '' }}" placeholder="Juan">
+        </div>
+        <div class="fx-form-group">
+          <label class="fx-label" for="dni">DNI <span style="color:var(--danger);">*</span></label>
+          <input type="text" id="dni" name="dni" class="fx-input" required
+                 value="{{ empleado.dni if empleado else '' }}" placeholder="12345678" maxlength="15">
+        </div>
+        <div class="fx-form-group">
+          <label class="fx-label" for="biometrico_id">ID en Biométrico</label>
+          <input type="number" id="biometrico_id" name="biometrico_id" class="fx-input"
+                 value="{{ empleado.biometrico_id if empleado else '' }}" placeholder="Ej: 1234"
+                 {% if empleado %}readonly style="background-color: var(--border-light); cursor: not-allowed; opacity: 0.7;"{% endif %}>
+          {% if empleado %}
+          <div style="font-size:11px; color:var(--text-secondary); margin-top:4px;">
+            🔒 El ID del hardware no puede modificarse para proteger la integridad de las marcaciones existentes
+          </div>
+          {% endif %}
+        </div>
+        <div class="fx-form-group">
+          <label class="fx-label" for="campana">Área <span style="color:var(--danger);">*</span></label>
+          <select id="campana" name="campana" class="fx-input" required>
+            <option value="" disabled {% if not empleado or not empleado.campana %}selected{% endif %}>Selecciona un área...</option>
+            {% for area in ["Recursos Humanos", "Cobranzas", "Móviles", "Validación", "Back Data", "Reclutamiento", "Sistemas", "Auditoría", "Calidad", "Limpieza", "Contabilidad", "Marketing", "Ventas", "Seguimiento"] %}
+              <option value="{{ area }}" {% if empleado and empleado.campana == area %}selected{% endif %}>{{ area }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="fx-form-group">
+          <label class="fx-label" for="cargo">Cargo</label>
+          <input type="text" id="cargo" name="cargo" class="fx-input"
+                 value="{{ empleado.cargo if empleado else '' }}" placeholder="Ej: Asesor Senior">
+        </div>
+      </div>
+
+      {% if empleado %}
+      <div class="fx-form-group">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text-primary);">
+          <input type="checkbox" name="activo" {% if empleado.activo %}checked{% endif %} style="accent-color:var(--accent);">
+          Empleado activo en el sistema
+        </label>
+      </div>
+      {% endif %}
+
+      <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:8px;">
+        <a href="{{ url_for('empleados.lista') }}" class="fx-btn fx-btn-ghost">Cancelar</a>
+        <button type="submit" class="fx-btn fx-btn-primary">
+          <i class="bi bi-check-lg"></i>
+          {% if empleado %}Guardar Cambios{% else %}Crear Empleado{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+﻿.venv
+.venv/
+venv
+venv/
+env
+env/
+__pycache__/
+*.py[cod]
+*.class
+.env
+*.log
+*.xlsx
+*.sql
+output.log

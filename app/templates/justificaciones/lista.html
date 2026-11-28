@@ -1,0 +1,71 @@
+{% extends "layouts/base.html" %}
+{% block title %}Justificaciones{% endblock %}
+{% block page_title %}<i class="bi bi-file-earmark-medical-fill me-2" style="color:var(--info)"></i>Justificaciones{%
+endblock %}
+
+{% block content %}
+<div class="fx-card">
+  <div class="fx-card-header">
+    <span class="fx-card-title">
+      <i class="bi bi-table" style="color:var(--accent)"></i>
+      Historial de Justificaciones
+    </span>
+    <span style="font-size:12px;color:var(--text-muted);">{{ justificaciones.total }} registros</span>
+  </div>
+  <div class="fx-table-wrapper">
+    <table id="tabla-justificaciones" class="fx-table">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Empleado</th>
+          <th>Campaña</th>
+          <th>Tipo</th>
+          <th>Descripción</th>
+          <th>Archivo</th>
+          <th>Subido por</th>
+          <th>Fecha Carga</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for j in justificaciones.items %}
+        <tr>
+          <td>{{ j.asistencia.fecha | fecha_es }}</td>
+          <td>{{ j.empleado.nombre_completo if j.empleado else '-' }}</td>
+          <td style="font-size:12px;color:var(--text-secondary);">{{ j.empleado.campana if j.empleado else '-' }}</td>
+          <td>
+            <span class="fx-badge badge-justificado" style="font-size:10px;">
+              {{ j.tipo | replace('_',' ') | capitalize }}
+            </span>
+          </td>
+          <td style="font-size:12.5px;max-width:250px;">
+            {{ (j.descripcion or '')[:60] }}{% if j.descripcion and j.descripcion|length > 60 %}…{% endif %}
+          </td>
+          <td>
+            {% if j.archivo_path %}
+            <a href="{{ url_for('justificaciones.ver', just_id=j.id) }}" target="_blank"
+              class="fx-btn fx-btn-ghost fx-btn-sm" style="color:var(--info);">
+              <i class="bi bi-file-earmark-pdf-fill"></i> {{ j.archivo_nombre[:20] if j.archivo_nombre else 'Ver' }}
+            </a>
+            {% else %}
+            <span style="color:var(--text-muted);font-size:12px;">Sin archivo</span>
+            {% endif %}
+          </td>
+          <td style="font-size:12px;">{{ j.subido_por.username if j.subido_por else '-' }}</td>
+          <td style="font-size:11.5px;color:var(--text-muted);">
+            {{ j.created_at.strftime('%d/%m/%Y %H:%M') if j.created_at else '-' }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    initDataTable('#tabla-justificaciones', { paging: false, order: [[0, 'desc']] });
+  });
+</script>
+{% endblock %}

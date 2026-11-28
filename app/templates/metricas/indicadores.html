@@ -1,0 +1,546 @@
+{% extends "layouts/base.html" %}
+{% block title %}Indicadores de Tesis{% endblock %}
+{% block page_title %}<i class="bi bi-clipboard2-data-fill me-2" style="color:var(--accent)"></i>Panel de Indicadores — Tesis (Pre-test / Post-test){% endblock %}
+
+{% block content %}
+
+<!-- ── Controles de Período ──────────────────────────────────────────── -->
+<div style="display:flex;gap:12px;align-items:center;margin-bottom:24px;flex-wrap:wrap;">
+  <div class="fx-form-group" style="margin:0;">
+    <label class="fx-label">Desde</label>
+    <input type="date" id="ind-desde" class="fx-input" value="2026-07-01" style="width:160px;">
+  </div>
+  <div class="fx-form-group" style="margin:0;">
+    <label class="fx-label">Hasta</label>
+    <input type="date" id="ind-hasta" class="fx-input" value="2026-07-08" style="width:160px;">
+  </div>
+  <div class="fx-form-group" style="margin:0;flex:1;min-width:160px;">
+    <label class="fx-label">Área</label>
+    <select id="ind-area" class="fx-input">
+      <option value="">Todas las áreas</option>
+    </select>
+  </div>
+  <div style="align-self:flex-end;">
+    <button type="button" class="fx-btn fx-btn-primary" onclick="cargarIndicadores()" style="padding:11px 20px;font-weight:600;">
+      <i class="bi bi-arrow-repeat"></i> Calcular Indicadores
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     SECCIÓN 1: INDICADORES DE NEGOCIO (ASISTENCIA)
+     ══════════════════════════════════════════════════════════════════════ -->
+<div style="margin-bottom:12px;">
+  <h5 style="color:var(--text-primary);font-weight:700;margin:0;font-size:14px;text-transform:uppercase;letter-spacing:1px;">
+    <i class="bi bi-bar-chart-line-fill" style="color:#10b981;"></i> Indicadores de Negocio — Asistencia y Puntualidad
+  </h5>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:16px;margin-bottom:32px;">
+
+  <!-- II: Índice de Impuntualidad -->
+  <div class="fx-card" style="border-left:4px solid #f59e0b;">
+    <div class="fx-card-header" style="padding-bottom:8px;">
+      <span class="fx-card-title" style="font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);">
+        <i class="bi bi-clock-fill" style="color:#f59e0b;"></i>
+        Índice de Impuntualidad (II)
+      </span>
+    </div>
+    <div style="padding:0 16px 16px;">
+      <div id="val-ii" style="font-size:36px;font-weight:800;color:#f59e0b;line-height:1;">--%</div>
+      <div id="formula-ii" style="font-size:11px;color:var(--text-muted);margin-top:8px;font-family:monospace;word-break:break-all;">
+        II = (PT / TPA) × 100
+      </div>
+      <div style="margin-top:12px;display:flex;gap:16px;font-size:12px;">
+        <div><span style="color:var(--text-muted);">PT:</span> <strong id="val-pt">0</strong></div>
+        <div><span style="color:var(--text-muted);">TPA:</span> <strong id="val-tpa">0</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TA: Tasa de Ausentismo -->
+  <div class="fx-card" style="border-left:4px solid #ef4444;">
+    <div class="fx-card-header" style="padding-bottom:8px;">
+      <span class="fx-card-title" style="font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);">
+        <i class="bi bi-person-x-fill" style="color:#ef4444;"></i>
+        Tasa de Ausentismo (TA)
+      </span>
+    </div>
+    <div style="padding:0 16px 16px;">
+      <div id="val-ta" style="font-size:36px;font-weight:800;color:#ef4444;line-height:1;">--%</div>
+      <div id="formula-ta" style="font-size:11px;color:var(--text-muted);margin-top:8px;font-family:monospace;word-break:break-all;">
+        TA = (TDI / TDL) × 100
+      </div>
+      <div style="margin-top:12px;display:flex;gap:16px;font-size:12px;">
+        <div><span style="color:var(--text-muted);">TDI:</span> <strong id="val-tdi">0</strong></div>
+        <div><span style="color:var(--text-muted);">TDL:</span> <strong id="val-tdl">0</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resumen de Estados -->
+  <div class="fx-card" style="border-left:4px solid #3b82f6;">
+    <div class="fx-card-header" style="padding-bottom:8px;">
+      <span class="fx-card-title" style="font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);">
+        <i class="bi bi-pie-chart-fill" style="color:#3b82f6;"></i>
+        Distribución de Asistencia
+      </span>
+    </div>
+    <div style="padding:0 16px 16px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="width:10px;height:10px;border-radius:50%;background:#10b981;display:inline-block;"></span>
+          Presentes: <strong id="val-presentes">0</strong>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="width:10px;height:10px;border-radius:50%;background:#f59e0b;display:inline-block;"></span>
+          Tardanzas: <strong id="val-tardanzas">0</strong>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="width:10px;height:10px;border-radius:50%;background:#ef4444;display:inline-block;"></span>
+          Faltas: <strong id="val-faltas">0</strong>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="width:10px;height:10px;border-radius:50%;background:#38bdf8;display:inline-block;"></span>
+          Justificados: <strong id="val-justificados">0</strong>
+        </div>
+      </div>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);">
+        Total registros: <strong id="val-total-reg">0</strong>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     SECCIÓN 2: INDICADORES DE SERVIDOR / INFRAESTRUCTURA
+     ══════════════════════════════════════════════════════════════════════ -->
+<div style="margin-bottom:12px;">
+  <h5 style="color:var(--text-primary);font-weight:700;margin:0;font-size:14px;text-transform:uppercase;letter-spacing:1px;">
+    <i class="bi bi-hdd-rack-fill" style="color:#8b5cf6;"></i> Indicadores de Servidor e Infraestructura
+  </h5>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:16px;margin-bottom:32px;">
+
+  <!-- DS: Disponibilidad del Servicio -->
+  <div class="fx-card" style="border-left:4px solid #10b981;">
+    <div class="fx-card-header" style="padding-bottom:8px;">
+      <span class="fx-card-title" style="font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);">
+        <i class="bi bi-shield-check" style="color:#10b981;"></i>
+        Disponibilidad del Servicio (DS)
+      </span>
+    </div>
+    <div style="padding:0 16px 16px;">
+      <div id="val-ds" style="font-size:36px;font-weight:800;color:#10b981;line-height:1;">--%</div>
+      <div id="formula-ds" style="font-size:11px;color:var(--text-muted);margin-top:8px;font-family:monospace;">
+        DS = (Tiempo Activo / Tiempo Total) × 100
+      </div>
+      <!-- Barra de progreso visual -->
+      <div style="margin-top:12px;background:var(--border);border-radius:4px;height:8px;overflow:hidden;">
+        <div id="bar-ds" style="width:0%;height:100%;background:linear-gradient(90deg,#10b981,#34d399);border-radius:4px;transition:width 0.8s ease;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TPR: Tiempo Promedio de Respuesta -->
+  <div class="fx-card" style="border-left:4px solid #38bdf8;">
+    <div class="fx-card-header" style="padding-bottom:8px;">
+      <span class="fx-card-title" style="font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);">
+        <i class="bi bi-speedometer2" style="color:#38bdf8;"></i>
+        Tiempo Promedio de Respuesta (TPR)
+      </span>
+    </div>
+    <div style="padding:0 16px 16px;">
+      <div style="display:flex;align-items:baseline;gap:4px;">
+        <span id="val-tpr" style="font-size:36px;font-weight:800;color:#38bdf8;line-height:1;">0</span>
+        <span style="font-size:14px;color:var(--text-muted);font-weight:600;">ms</span>
+      </div>
+      <div id="formula-tpr" style="font-size:11px;color:var(--text-muted);margin-top:8px;font-family:monospace;">
+        TPR = Σ Tiempos / Total Marcados
+      </div>
+      <div style="margin-top:12px;font-size:12px;color:var(--text-muted);">
+        Marcaciones exitosas: <strong id="val-marcaciones-exitosas">0</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRC: Porcentaje de Replicación Cloud -->
+  <div class="fx-card" style="border-left:4px solid #8b5cf6;">
+    <div class="fx-card-header" style="padding-bottom:8px;">
+      <span class="fx-card-title" style="font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);">
+        <i class="bi bi-cloud-check-fill" style="color:#8b5cf6;"></i>
+        Replicación Cloud — Supabase (PRC)
+      </span>
+    </div>
+    <div style="padding:0 16px 16px;">
+      <div id="val-prc" style="font-size:36px;font-weight:800;color:#8b5cf6;line-height:1;">--%</div>
+      <div id="formula-prc" style="font-size:11px;color:var(--text-muted);margin-top:8px;font-family:monospace;">
+        PRC = (LSR / LTE) × 100
+      </div>
+      <!-- Barra de progreso visual -->
+      <div style="margin-top:12px;background:var(--border);border-radius:4px;height:8px;overflow:hidden;">
+        <div id="bar-prc" style="width:0%;height:100%;background:linear-gradient(90deg,#8b5cf6,#a78bfa);border-radius:4px;transition:width 0.8s ease;"></div>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:16px;font-size:12px;">
+        <div><span style="color:var(--text-muted);">LTE (Local):</span> <strong id="val-lte">0</strong></div>
+        <div><span style="color:var(--text-muted);">LSR (Supabase):</span> <strong id="val-lsr">0</strong></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     SECCIÓN 3: INTEGRACIÓN BIOMÉTRICA HÍBRIDA + PLANILLA
+     ══════════════════════════════════════════════════════════════════════ -->
+<div style="margin-bottom:12px;">
+  <h5 style="color:var(--text-primary);font-weight:700;margin:0;font-size:14px;text-transform:uppercase;letter-spacing:1px;">
+    <i class="bi bi-fingerprint" style="color:#ec4899;"></i> Integración Biométrica Híbrida y Eficiencia de Planilla
+  </h5>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:16px;margin-bottom:32px;">
+
+  <!-- Desglose Biométrico (Huella vs Facial) -->
+  <div class="fx-card" style="border-left:4px solid #ec4899;">
+    <div class="fx-card-header" style="padding-bottom:8px;">
+      <span class="fx-card-title" style="font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);">
+        <i class="bi bi-fingerprint" style="color:#ec4899;"></i>
+        Verificación Biométrica Híbrida
+      </span>
+    </div>
+    <div style="padding:0 16px 16px;">
+      <div style="display:flex;gap:24px;align-items:center;">
+        <div style="text-align:center;">
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Huella</div>
+          <div id="val-huella" style="font-size:28px;font-weight:800;color:#ec4899;">0</div>
+        </div>
+        <div style="width:1px;height:40px;background:var(--border);"></div>
+        <div style="text-align:center;">
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Facial</div>
+          <div id="val-facial" style="font-size:28px;font-weight:800;color:#a855f7;">0</div>
+        </div>
+        <div style="width:1px;height:40px;background:var(--border);"></div>
+        <div style="text-align:center;">
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Total</div>
+          <div id="val-bio-total" style="font-size:28px;font-weight:800;color:var(--text-primary);">0</div>
+        </div>
+      </div>
+      <!-- Barra proporcional Huella vs Facial -->
+      <div style="margin-top:12px;display:flex;border-radius:4px;overflow:hidden;height:8px;background:var(--border);">
+        <div id="bar-huella" style="height:100%;background:#ec4899;transition:width 0.8s ease;width:0%;"></div>
+        <div id="bar-facial" style="height:100%;background:#a855f7;transition:width 0.8s ease;width:0%;"></div>
+      </div>
+      <div style="margin-top:6px;display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);">
+        <span>🖐️ Huella: <span id="pct-huella">0</span>%</span>
+        <span>👤 Facial: <span id="pct-facial">0</span>%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TPP: Tiempo de Procesamiento de Planilla -->
+  <div class="fx-card" style="border-left:4px solid #14b8a6;">
+    <div class="fx-card-header" style="padding-bottom:8px;">
+      <span class="fx-card-title" style="font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);">
+        <i class="bi bi-stopwatch-fill" style="color:#14b8a6;"></i>
+        Procesamiento de Planilla (TPP)
+      </span>
+    </div>
+    <div style="padding:0 16px 16px;">
+      <div style="display:flex;align-items:baseline;gap:4px;">
+        <span id="val-tpp" style="font-size:36px;font-weight:800;color:#14b8a6;line-height:1;">0</span>
+        <span style="font-size:14px;color:var(--text-muted);font-weight:600;">horas</span>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:8px;font-family:monospace;">
+        TPP = Σ HIP (Horas Invertidas por RR.HH.)
+      </div>
+      <div style="margin-top:12px;padding:8px;background:rgba(20,184,166,0.08);border-radius:6px;border:1px solid rgba(20,184,166,0.2);font-size:11px;color:var(--text-secondary);">
+        <i class="bi bi-info-circle"></i>
+        Permite contrastar la eficiencia del sistema biométrico frente al método manual de control de asistencias.
+      </div>
+    </div>
+  </div>
+
+  <!-- Gráfico de Indicadores Comparativos -->
+  <div class="fx-card" style="border-left:4px solid #f97316;">
+    <div class="fx-card-header" style="padding-bottom:8px;">
+      <span class="fx-card-title" style="font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);">
+        <i class="bi bi-graph-up-arrow" style="color:#f97316;"></i>
+        Comparativa Pre-test / Post-test
+      </span>
+    </div>
+    <div style="padding:0 16px 16px;">
+      <div style="height:200px;position:relative;">
+        <canvas id="chart-comparativa"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     SECCIÓN 4: TABLA RESUMEN PARA DEFENSA DE TESIS
+     ══════════════════════════════════════════════════════════════════════ -->
+<div class="fx-card" style="margin-bottom:24px;">
+  <div class="fx-card-header" style="display:flex;justify-content:space-between;align-items:center;">
+    <span class="fx-card-title">
+      <i class="bi bi-table" style="color:var(--accent);"></i>
+      Tabla Resumen de Indicadores (para Sustentación)
+    </span>
+    <button class="fx-btn fx-btn-ghost" onclick="exportarTablaCSV()" style="font-size:12px;">
+      <i class="bi bi-download"></i> Exportar CSV
+    </button>
+  </div>
+  <div class="table-responsive" style="margin:0;">
+    <table class="table" id="tabla-indicadores" style="color:var(--text-primary);margin-bottom:0;border-collapse:collapse;width:100%;">
+      <thead>
+        <tr style="border-bottom:2px solid var(--border);font-size:11px;color:var(--text-secondary);text-transform:uppercase;font-weight:600;">
+          <th style="padding:12px 16px;">Indicador</th>
+          <th style="padding:12px 16px;">Sigla</th>
+          <th style="padding:12px 16px;">Fórmula</th>
+          <th style="padding:12px 16px;text-align:right;">Valor Calculado</th>
+          <th style="padding:12px 16px;text-align:center;">Estado</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-indicadores" style="font-size:13px;">
+        <!-- Se llena dinámicamente vía JS -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── Endpoint API Info (para documentación visual) ─────────────── -->
+<div class="fx-card">
+  <div class="fx-card-header">
+    <span class="fx-card-title">
+      <i class="bi bi-braces" style="color:var(--accent);"></i>
+      API REST — Endpoint de Marcación Biométrica
+    </span>
+  </div>
+  <div style="padding:0 16px 16px;">
+    <div style="background:var(--bg-body);border:1px solid var(--border);border-radius:8px;padding:16px;font-family:monospace;font-size:12px;line-height:1.8;color:var(--text-secondary);">
+      <div><span style="color:#10b981;font-weight:700;">POST</span> <span style="color:var(--accent);font-weight:600;">/api/marcar</span></div>
+      <div style="margin-top:8px;color:var(--text-muted);">// Cuerpo (JSON):</div>
+      <div>{</div>
+      <div style="padding-left:16px;">
+        <span style="color:#f59e0b;">"dni"</span>: <span style="color:#a855f7;">"72345678"</span>,
+      </div>
+      <div style="padding-left:16px;">
+        <span style="color:#f59e0b;">"timestamp"</span>: <span style="color:#a855f7;">"2026-07-15T08:05:30"</span>,
+      </div>
+      <div style="padding-left:16px;">
+        <span style="color:#f59e0b;">"tipo_verificacion"</span>: <span style="color:#a855f7;">"Huella"</span> | <span style="color:#a855f7;">"Facial"</span>
+      </div>
+      <div>}</div>
+      <div style="margin-top:12px;color:var(--text-muted);">// Respuesta exitosa (201):</div>
+      <div>{ <span style="color:#10b981;">"ok"</span>: true, <span style="color:#f59e0b;">"marcacion_id"</span>: 123, <span style="color:#f59e0b;">"tipo_verificacion"</span>: "Huella", ... }</div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let chartComparativa = null;
+
+async function cargarIndicadores() {
+  const desde = document.getElementById('ind-desde').value;
+  const hasta = document.getElementById('ind-hasta').value;
+  const area  = document.getElementById('ind-area').value;
+
+  const params = new URLSearchParams({ desde, hasta, area });
+
+  try {
+    const resp = await fetch(`/api/metricas/tesis?${params}`);
+    const d = await resp.json();
+
+    // ── Indicadores de Negocio ──────────────────────────────
+    document.getElementById('val-ii').textContent        = `${d.indice_impuntualidad}%`;
+    document.getElementById('formula-ii').textContent     = d.formula_ii || '';
+    document.getElementById('val-pt').textContent         = d.personal_tardanza;
+    document.getElementById('val-tpa').textContent        = d.total_personal_activo;
+
+    document.getElementById('val-ta').textContent         = `${d.tasa_ausentismo}%`;
+    document.getElementById('formula-ta').textContent     = d.formula_ta || '';
+    document.getElementById('val-tdi').textContent        = d.total_dias_inasistencia;
+    document.getElementById('val-tdl').textContent        = d.total_dias_programados;
+
+    document.getElementById('val-presentes').textContent   = d.presentes;
+    document.getElementById('val-tardanzas').textContent   = d.tardanzas;
+    document.getElementById('val-faltas').textContent      = d.faltas;
+    document.getElementById('val-justificados').textContent = d.justificados;
+    document.getElementById('val-total-reg').textContent   = (d.presentes + d.tardanzas + d.faltas + d.justificados);
+
+    // ── Indicadores de Servidor ─────────────────────────────
+    document.getElementById('val-ds').textContent  = `${d.disponibilidad_servicio}%`;
+    document.getElementById('formula-ds').textContent = d.formula_ds || '';
+    document.getElementById('bar-ds').style.width  = `${Math.min(d.disponibilidad_servicio, 100)}%`;
+
+    document.getElementById('val-tpr').textContent = d.tiempo_promedio_respuesta;
+    document.getElementById('formula-tpr').textContent = d.formula_tpr || '';
+
+    document.getElementById('val-prc').textContent = `${d.porcentaje_replicacion_cloud}%`;
+    document.getElementById('formula-prc').textContent = d.formula_prc || '';
+    document.getElementById('bar-prc').style.width = `${Math.min(d.porcentaje_replicacion_cloud, 100)}%`;
+
+    // ── Biométrico Híbrido ──────────────────────────────────
+    const huella = d.verificacion_huella || 0;
+    const facial = d.verificacion_facial || 0;
+    const bioTotal = huella + facial;
+
+    document.getElementById('val-huella').textContent    = huella;
+    document.getElementById('val-facial').textContent    = facial;
+    document.getElementById('val-bio-total').textContent = bioTotal;
+
+    const pctH = bioTotal > 0 ? Math.round(huella / bioTotal * 100) : 0;
+    const pctF = bioTotal > 0 ? Math.round(facial / bioTotal * 100) : 0;
+    document.getElementById('pct-huella').textContent = pctH;
+    document.getElementById('pct-facial').textContent = pctF;
+    document.getElementById('bar-huella').style.width = `${pctH}%`;
+    document.getElementById('bar-facial').style.width = `${pctF}%`;
+
+    // ── TPP ─────────────────────────────────────────────────
+    document.getElementById('val-tpp').textContent = d.horas_procesamiento_rrhh || 0;
+
+    // ── Marcaciones exitosas ────────────────────────────────
+    document.getElementById('val-marcaciones-exitosas').textContent = d.verificacion_total || 0;
+
+    // Métricas de servidor para LTE/LSR (llamada adicional)
+    const servResp = await fetch(`/api/metricas/servidor?desde=${desde}&hasta=${hasta}`);
+    const serv = await servResp.json();
+    let totalLTE = 0, totalLSR = 0;
+    if (serv.detalle_diario) {
+      serv.detalle_diario.forEach(dd => {
+        totalLTE += dd.logs_totales_local || 0;
+        totalLSR += dd.logs_replicados_supabase || 0;
+      });
+    }
+    document.getElementById('val-lte').textContent = totalLTE;
+    document.getElementById('val-lsr').textContent = totalLSR;
+
+    // ── Tabla Resumen ───────────────────────────────────────
+    actualizarTablaResumen(d);
+
+    // ── Gráfico Comparativa ──────────────────────────────────
+    renderComparativa(d);
+
+  } catch (err) {
+    console.error('Error cargando indicadores de tesis:', err);
+  }
+}
+
+function actualizarTablaResumen(d) {
+  const tbody = document.getElementById('tbody-indicadores');
+  const indicadores = [
+    { nombre: 'Disponibilidad del Servicio',     sigla: 'DS',  formula: 'DS = (T. Activo / T. Total) × 100',             valor: `${d.disponibilidad_servicio}%`,         meta: d.disponibilidad_servicio >= 99 },
+    { nombre: 'Tiempo Promedio de Respuesta',    sigla: 'TPR', formula: 'TPR = Σ Tiempos / Total Marcados',               valor: `${d.tiempo_promedio_respuesta} ms`,     meta: d.tiempo_promedio_respuesta < 500 },
+    { nombre: 'Índice de Impuntualidad',         sigla: 'II',  formula: 'II = (PT / TPA) × 100',                          valor: `${d.indice_impuntualidad}%`,             meta: d.indice_impuntualidad < 15 },
+    { nombre: 'Tasa de Ausentismo',              sigla: 'TA',  formula: 'TA = (TDI / TDL) × 100',                         valor: `${d.tasa_ausentismo}%`,                  meta: d.tasa_ausentismo < 5 },
+    { nombre: 'Replicación Cloud (Supabase)',    sigla: 'PRC', formula: 'PRC = (LSR / LTE) × 100',                        valor: `${d.porcentaje_replicacion_cloud}%`,     meta: d.porcentaje_replicacion_cloud >= 95 },
+    { nombre: 'Procesamiento de Planilla',       sigla: 'TPP', formula: 'TPP = Σ HIP (Horas Invertidas RR.HH.)',          valor: `${d.horas_procesamiento_rrhh} hrs`,      meta: d.horas_procesamiento_rrhh <= 2 },
+  ];
+
+  tbody.innerHTML = indicadores.map(ind => {
+    const color = ind.meta ? '#10b981' : '#f59e0b';
+    const label = ind.meta ? 'Óptimo' : 'Atención';
+    const bg    = ind.meta ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)';
+    const border = ind.meta ? 'rgba(16,185,129,0.3)' : 'rgba(245,158,11,0.3)';
+
+    return `<tr style="border-bottom:1px solid var(--border);">
+      <td style="padding:12px 16px;font-weight:500;">${ind.nombre}</td>
+      <td style="padding:12px 16px;"><code style="background:rgba(59,130,246,0.1);color:#3b82f6;padding:2px 8px;border-radius:4px;font-weight:700;">${ind.sigla}</code></td>
+      <td style="padding:12px 16px;font-family:monospace;font-size:11px;color:var(--text-muted);">${ind.formula}</td>
+      <td style="padding:12px 16px;text-align:right;font-weight:700;font-family:monospace;font-size:15px;">${ind.valor}</td>
+      <td style="padding:12px 16px;text-align:center;">
+        <span style="background:${bg};color:${color};border:1px solid ${border};padding:4px 10px;border-radius:4px;font-size:11px;font-weight:600;text-transform:uppercase;">${label}</span>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderComparativa(d) {
+  if (chartComparativa) {
+    chartComparativa.destroy();
+    chartComparativa = null;
+  }
+
+  const ctx = document.getElementById('chart-comparativa');
+  if (!ctx || typeof Chart === 'undefined') return;
+
+  chartComparativa = new Chart(ctx.getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: ['DS (%)', 'II (%)', 'TA (%)', 'PRC (%)'],
+      datasets: [{
+        label: 'Valores Actuales',
+        data: [
+          d.disponibilidad_servicio,
+          d.indice_impuntualidad,
+          d.tasa_ausentismo,
+          d.porcentaje_replicacion_cloud
+        ],
+        backgroundColor: ['rgba(16,185,129,0.7)', 'rgba(245,158,11,0.7)', 'rgba(239,68,68,0.7)', 'rgba(139,92,246,0.7)'],
+        borderColor:      ['#10b981', '#f59e0b', '#ef4444', '#8b5cf6'],
+        borderWidth: 2,
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#161b22', borderColor: '#30363d', borderWidth: 1,
+          titleColor: '#e6edf3', bodyColor: '#8b949e',
+        }
+      },
+      scales: {
+        x: { grid: { color: '#21262d' }, ticks: { color: '#8b949e', font: { family: 'Inter', size: 11 } } },
+        y: { grid: { color: '#21262d' }, ticks: { color: '#8b949e', font: { family: 'Inter', size: 11 } }, min: 0, max: 100 }
+      }
+    }
+  });
+}
+
+function exportarTablaCSV() {
+  const tabla = document.getElementById('tabla-indicadores');
+  if (!tabla) return;
+
+  let csv = [];
+  const filas = tabla.querySelectorAll('tr');
+  filas.forEach(fila => {
+    const celdas = fila.querySelectorAll('th, td');
+    const row = Array.from(celdas).map(c => `"${c.textContent.trim().replace(/"/g, '""')}"`);
+    csv.push(row.join(','));
+  });
+
+  const blob = new Blob([csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'indicadores_tesis.csv';
+  link.click();
+}
+
+// Cargar áreas y datos al inicio
+document.addEventListener('DOMContentLoaded', async () => {
+  // Poblar selector de áreas
+  try {
+    const resp = await fetch('/api/dashboard/campanas');
+    const areas = await resp.json();
+    const sel = document.getElementById('ind-area');
+    areas.forEach(a => {
+      const opt = document.createElement('option');
+      opt.value = a;
+      opt.textContent = a;
+      sel.appendChild(opt);
+    });
+  } catch (e) { /* silencioso */ }
+
+  cargarIndicadores();
+});
+</script>
+{% endblock %}

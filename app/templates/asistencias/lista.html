@@ -1,0 +1,176 @@
+{% extends "layouts/base.html" %}
+{% block title %}Asistencias{% endblock %}
+{% block page_title %}<i class="bi bi-calendar-check-fill me-2" style="color:var(--accent)"></i>Control de Asistencias{%
+endblock %}
+
+{% block content %}
+
+<!-- ── Barra de Filtros ───────────────────────────────────── -->
+<form method="GET" action="{{ url_for('asistencias.lista') }}">
+  <div class="fx-filter-bar">
+    <div class="fx-form-group">
+      <label class="fx-label">Desde</label>
+      <input type="date" name="fecha_inicio" class="fx-input" value="{{ filtros.fecha_inicio }}">
+    </div>
+    <div class="fx-form-group">
+      <label class="fx-label">Hasta</label>
+      <input type="date" name="fecha_fin" class="fx-input" value="{{ filtros.fecha_fin }}">
+    </div>
+    <div class="fx-form-group">
+      <label class="fx-label">Área</label>
+      <select name="area" class="fx-input">
+        <option value="">Todas</option>
+        {% for c in campanas %}
+        <option value="{{ c }}" {% if c==filtros.area %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="fx-form-group">
+      <label class="fx-label">DNI / Cód. Biométrico</label>
+      <input type="text" name="dni" class="fx-input" placeholder="DNI o Código Biométrico" value="{{ filtros.dni }}" maxlength="15">
+    </div>
+    <div class="fx-form-group">
+      <label class="fx-label">Estado</label>
+      <select name="estado" class="fx-input">
+        <option value="">Todos</option>
+        {% for e in estados %}
+        <option value="{{ e }}" {% if e==filtros.estado %}selected{% endif %}>{{ e | capitalize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;align-self:flex-end;flex-wrap:wrap;">
+      <button type="submit" class="fx-btn fx-btn-primary"><i class="bi bi-search"></i> Filtrar</button>
+      <a href="{{ url_for('asistencias.lista') }}" class="fx-btn fx-btn-ghost" style="margin-right:12px;"><i class="bi bi-x"></i> Limpiar</a>
+      <button type="button" onclick="exportarReporte('pdf')" class="fx-btn" style="background:#21262d; border:1px solid #30363d; color:#e6edf3;"><i class="bi bi-file-earmark-pdf"></i> Exportar PDF</button>
+      <button type="button" onclick="exportarReporte('excel')" class="fx-btn" style="background:#065f46; border:1px solid #047857; color:#34d399;"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</button>
+    </div>
+  </div>
+</form>
+
+<!-- ── Tabla de Asistencias ──────────────────────────────── -->
+<div class="fx-card">
+  <div class="fx-card-header">
+    <span class="fx-card-title">
+      <i class="bi bi-table" style="color:var(--accent)"></i>
+      Registros de Asistencia
+    </span>
+    <span style="font-size:12px;color:var(--text-muted);">
+      {{ paginacion.total }} registros encontrados
+    </span>
+  </div>
+
+  <div class="fx-table-wrapper">
+    <table id="tabla-asistencias" class="fx-table">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>DNI</th>
+          <th>Empleado</th>
+          <th>Área</th>
+          <th>Estado</th>
+          <th>Entrada Real</th>
+          <th>Salida Real</th>
+          <th>Retraso</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in asistencias %}
+        <tr>
+          <td>{{ a.fecha | fecha_es }}</td>
+          <td style="font-family:monospace;font-size:12px;">{{ a.empleado.dni if a.empleado else '-' }}</td>
+          <td>{{ a.empleado.nombre_completo if a.empleado else 'N/D' }}</td>
+          <td><span style="font-size:11px;color:var(--text-secondary);">{{ a.empleado.campana if a.empleado else '-'
+              }}</span></td>
+          <td>
+            <span class="fx-badge badge-{{ a.estado }}">
+              {% if a.estado == 'presente' %}✓{% elif a.estado == 'tardanza' %}⚠{% elif a.estado == 'falta' %}✗{% elif
+              a.estado == 'justificado' %}📄{% else %}—{% endif %}
+              {{ a.estado | capitalize }}
+            </span>
+          </td>
+          <td>{{ a.hora_entrada_real | hora_es }}</td>
+          <td>{{ a.hora_salida_real | hora_es }}</td>
+          <td>
+            {% if a.minutos_retraso %}
+            <span style="color:var(--warning);font-size:12px;font-weight:600;">+{{ a.minutos_retraso }} min</span>
+            {% else %}-{% endif %}
+          </td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              {% if current_user.puede_editar() %}
+              <a href="{{ url_for('asistencias.editar', asistencia_id=a.id) }}"
+                class="fx-btn fx-btn-ghost fx-btn-sm fx-btn-icon" title="Editar">
+                <i class="bi bi-pencil-fill"></i>
+              </a>
+              {% endif %}
+              {% if a.justificacion %}
+              <a href="{{ url_for('justificaciones.ver', just_id=a.justificacion.id) }}" class="fx-btn fx-btn-sm"
+                style="background:rgba(56,189,248,0.1);color:var(--info);border-color:rgba(56,189,248,0.3);"
+                title="Ver justificación">
+                <i class="bi bi-file-earmark-fill"></i>
+              </a>
+              {% elif current_user.puede_editar() and a.estado in ['falta','tardanza'] %}
+              <a href="{{ url_for('justificaciones.nueva', asistencia_id=a.id) }}"
+                class="fx-btn fx-btn-ghost fx-btn-sm fx-btn-icon" title="Agregar justificación">
+                <i class="bi bi-file-earmark-plus"></i>
+              </a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Paginación -->
+  {% if paginacion.pages > 1 %}
+  <div
+    style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+    <span style="font-size:12px;color:var(--text-muted);">
+      Página {{ paginacion.page }} de {{ paginacion.pages }} —
+      Mostrando {{ asistencias|length }} de {{ paginacion.total }}
+    </span>
+    <div style="display:flex;gap:4px;">
+      {% if paginacion.has_prev %}
+      <a href="{{ url_for('asistencias.lista', page=paginacion.prev_num, **filtros) }}"
+        class="fx-btn fx-btn-ghost fx-btn-sm">
+        <i class="bi bi-chevron-left"></i>
+      </a>
+      {% endif %}
+      {% for num in paginacion.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+      {% if num %}
+      <a href="{{ url_for('asistencias.lista', page=num, **filtros) }}"
+        class="fx-btn fx-btn-sm {% if num == paginacion.page %}fx-btn-primary{% else %}fx-btn-ghost{% endif %}">
+        {{ num }}
+      </a>
+      {% else %}
+      <span style="padding:5px 8px;color:var(--text-muted);">…</span>
+      {% endif %}
+      {% endfor %}
+      {% if paginacion.has_next %}
+      <a href="{{ url_for('asistencias.lista', page=paginacion.next_num, **filtros) }}"
+        class="fx-btn fx-btn-ghost fx-btn-sm">
+        <i class="bi bi-chevron-right"></i>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    initDataTable('#tabla-asistencias', {
+      paging: false,        // Ya usamos paginación del servidor
+      searching: false,     // Filtros ya en el form
+      ordering: true,
+      info: false,
+    });
+  });
+</script>
+{% endblock %}

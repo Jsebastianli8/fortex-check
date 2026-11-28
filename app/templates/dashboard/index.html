@@ -1,0 +1,331 @@
+{% extends "layouts/base.html" %}
+{% block title %}Dashboard Analítico{% endblock %}
+{% block page_title %}<i class="bi bi-grid-1x2-fill me-2" style="color:var(--accent)"></i>Dashboard Analítico &amp; Alertas{% endblock %}
+
+{% block content %}
+
+<!-- ── KPI Cards: Enfoque en Descuentos Directos ──────────────────────────────── -->
+<div class="fx-kpi-grid" id="kpi-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
+  <!-- Tasa de Puntualidad -->
+  <div class="fx-kpi" style="border-left: 4px solid #10b981; background: var(--bg-card); position: relative; padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--border); border-left: 4px solid #10b981;">
+    <div class="fx-kpi-label" style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">Tasa de Puntualidad %</div>
+    <div class="fx-kpi-value" id="val-puntualidad" style="font-size: 28px; font-weight: 700; color: #10b981; margin-top: 8px;">--%</div>
+    <div class="fx-kpi-sub" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Dentro del límite tolerado</div>
+    <i class="bi bi-shield-check fx-kpi-icon" style="position: absolute; right: 20px; bottom: 20px; font-size: 28px; color: rgba(16, 185, 129, 0.15);"></i>
+  </div>
+
+  <!-- Total Descuentos por Aplicar -->
+  <div class="fx-kpi" style="border-left: 4px solid #f87171; background: var(--bg-card); position: relative; padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--border); border-left: 4px solid #f87171;">
+    <div class="fx-kpi-label" style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">Total Descuentos por Aplicar</div>
+    <div class="fx-kpi-value" id="val-descuentos" style="font-size: 28px; font-weight: 700; color: #f87171; margin-top: 8px;">S/. 0.00</div>
+    <div class="fx-kpi-sub" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Impacto económico directo</div>
+    <i class="bi bi-cash-coin fx-kpi-icon" style="position: absolute; right: 20px; bottom: 20px; font-size: 28px; color: rgba(248, 113, 113, 0.15);"></i>
+  </div>
+
+  <!-- Minutos de Tardanza Acumulados -->
+  <div class="fx-kpi" style="border-left: 4px solid #fbbf24; background: var(--bg-card); position: relative; padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--border); border-left: 4px solid #fbbf24;">
+    <div class="fx-kpi-label" style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">Minutos de Tardanza Acumulados</div>
+    <div class="fx-kpi-value" id="val-minutos" style="font-size: 28px; font-weight: 700; color: #fbbf24; margin-top: 8px;">0 min</div>
+    <div class="fx-kpi-sub" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Sede central global</div>
+    <i class="bi bi-clock-history fx-kpi-icon" style="position: absolute; right: 20px; bottom: 20px; font-size: 28px; color: rgba(251, 191, 36, 0.15);"></i>
+  </div>
+
+  <!-- Índice de Ausentismo Semanal -->
+  <div class="fx-kpi" style="border-left: 4px solid #38bdf8; background: var(--bg-card); position: relative; padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--border); border-left: 4px solid #38bdf8;">
+    <div class="fx-kpi-label" style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">Índice de Ausentismo Semanal</div>
+    <div class="fx-kpi-value" id="val-ausentismo" style="font-size: 28px; font-weight: 700; color: #38bdf8; margin-top: 8px;">0%</div>
+    <div class="fx-kpi-sub" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Promedio de inasistencias</div>
+    <i class="bi bi-person-x fx-kpi-icon" style="position: absolute; right: 20px; bottom: 20px; font-size: 28px; color: rgba(56, 189, 248, 0.15);"></i>
+  </div>
+</div>
+
+<!-- ── Controles de período y Filtro por Área ──────────────────────────────── -->
+<div style="display:flex;gap:12px;align-items:center;margin-bottom:20px;flex-wrap:wrap;">
+  <div class="fx-form-group" style="margin:0;flex:0 0 auto;">
+    <label class="fx-label">Desde</label>
+    <input type="date" id="sel-desde" class="fx-input" value="2026-07-01" style="width:160px;">
+  </div>
+  <div class="fx-form-group" style="margin:0;flex:0 0 auto;">
+    <label class="fx-label">Hasta</label>
+    <input type="date" id="sel-hasta" class="fx-input" value="2026-07-08" style="width:160px;">
+  </div>
+  <div class="fx-form-group" style="margin:0;flex:1;min-width:160px;">
+    <label class="fx-label">Área</label>
+    <select id="sel-area" class="fx-input">
+      <option value="">Todas las áreas</option>
+      <option value="Recursos Humanos">Recursos Humanos</option>
+      <option value="Cobranzas">Cobranzas</option>
+      <option value="Móviles">Móviles</option>
+      <option value="Validación">Validación</option>
+      <option value="Back Data">Back Data</option>
+      <option value="Reclutamiento">Reclutamiento</option>
+      <option value="Sistemas">Sistemas</option>
+      <option value="Auditoría">Auditoría</option>
+      <option value="Calidad">Calidad</option>
+      <option value="Limpieza">Limpieza</option>
+      <option value="Contabilidad">Contabilidad</option>
+      <option value="Marketing">Marketing</option>
+      <option value="Ventas">Ventas</option>
+      <option value="Seguimiento">Seguimiento</option>
+    </select>
+  </div>
+  <div style="align-self:flex-end;margin-bottom:0;">
+    <button type="button" class="fx-btn fx-btn-primary" onclick="refreshCharts()" style="padding:11px 20px;font-weight:600;">
+      <i class="bi bi-search"></i> Actualizar Panel
+    </button>
+  </div>
+</div>
+
+<!-- ── Sección de Gráficos Analíticos ──────────────────────────────── -->
+<div style="display:grid;grid-template-columns: 3fr 2fr;gap:24px;margin-bottom:24px;" class="dashboard-charts">
+
+  <!-- Gráfico de Líneas: Tendencia de Llegadas Tardías por Semana (60% ancho) -->
+  <div class="fx-card">
+    <div class="fx-card-header" style="display:flex; justify-content:space-between; align-items:center;">
+      <span class="fx-card-title">
+        <i class="bi bi-graph-up" style="color:var(--accent)"></i>
+        Tendencia de Llegadas Tardías por Día
+      </span>
+      <span style="font-size:11px;color:var(--text-muted);" id="chart-periodo">2026-07-01 a 2026-07-08</span>
+    </div>
+    <div style="height:280px;position:relative;">
+      <canvas id="chart-lineas"></canvas>
+    </div>
+  </div>
+
+  <!-- Gráfico de Donut: Distribución de Descuentos por Área (40% ancho) -->
+  <div class="fx-card">
+    <div class="fx-card-header">
+      <span class="fx-card-title">
+        <i class="bi bi-pie-chart-fill" style="color:var(--warning)"></i>
+        Distribución de Descuentos por Área
+      </span>
+    </div>
+    <div style="height:280px;position:relative;display:flex;align-items:center;justify-content:center;">
+      <canvas id="chart-donas"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Zona de Acciones ──────────────────────────────── -->
+<div style="display:grid;grid-template-columns:1fr;gap:24px;margin-bottom:24px;">
+  <div class="fx-card">
+    <div class="fx-card-header">
+      <span class="fx-card-title">
+        <i class="bi bi-play-circle-fill" style="color:var(--info)"></i>
+        Acciones Rápidas
+      </span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:12px;padding:16px 0 0 0;">
+      <a href="{{ url_for('asistencias.lista') }}" class="fx-btn fx-btn-primary" style="justify-content:center;padding:14px;font-weight:600;">
+        <i class="bi bi-calendar-check-fill"></i> Ver Asistencias
+      </a>
+      {% if current_user.puede_editar() %}
+      <a href="{{ url_for('archivos.cargar') }}" class="fx-btn fx-btn-ghost" style="justify-content:center;padding:14px;">
+        <i class="bi bi-upload"></i> Cargar Biométrico
+      </a>
+      {% endif %}
+      <a href="{{ url_for('empleados.lista') }}" class="fx-btn fx-btn-ghost" style="justify-content:center;padding:14px;">
+        <i class="bi bi-people-fill"></i> Empleados
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- ── Tabla Analítica Inferior: Top 5 Empleados Críticos ──────────────────────────────── -->
+<div class="fx-card">
+  <div class="fx-card-header">
+    <span class="fx-card-title">
+      <i class="bi bi-shield-fill-exclamation" style="color:var(--danger)"></i>
+      Top 5 Empleados con Mayor Impacto Económico por Tardanzas Críticas
+    </span>
+  </div>
+  <div class="table-responsive" style="margin:0; overflow-x:auto;">
+    <table class="table" style="color: var(--text-primary); margin-bottom: 0; border-collapse: collapse; width: 100%;">
+      <thead>
+        <tr style="border-bottom: 1px solid var(--border); font-size: 11px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600;">
+          <th style="padding: 12px 16px;">Avatar</th>
+          <th style="padding: 12px 16px;">Nombre</th>
+          <th style="padding: 12px 16px;">Área</th>
+          <th style="padding: 12px 16px; text-align: right;">Minutos Acumulados</th>
+          <th style="padding: 12px 16px; text-align: right;">Descuento Acumulado</th>
+          <th style="padding: 12px 16px; text-align: center;">Estado</th>
+        </tr>
+      </thead>
+      <tbody id="top-employees-body" style="font-size: 13px;">
+        <!-- Rellenado dinámicamente en JS -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- Asegurarnos de que Chart.js esté cargado -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let lineChart = null;
+let donutChart = null;
+
+async function updateTopEmployeesTable(area, desde, hasta) {
+  const tbody = document.getElementById('top-employees-body');
+  tbody.innerHTML = '';
+  
+  const params = new URLSearchParams({ area, fecha_inicio: desde, fecha_fin: hasta });
+  const resp = await fetch(`/api/dashboard/top_criticos?${params}`);
+  const top5 = await resp.json();
+  
+  if (top5.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-secondary);">No hay registros de tardanzas críticas para este período e indicaciones.</td></tr>`;
+    return;
+  }
+  
+  const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
+  top5.forEach((e, idx) => {
+    const tr = document.createElement('tr');
+    tr.style.borderBottom = '1px solid var(--border)';
+    
+    const bg = colors[idx % colors.length];
+
+    tr.innerHTML = `
+      <td style="padding: 12px 16px; vertical-align: middle;">
+        <div style="width: 32px; height: 32px; border-radius: 50%; background: ${bg}; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px;">
+          ${e.avatar}
+        </div>
+      </td>
+      <td style="padding: 12px 16px; vertical-align: middle; font-weight: 500;">${e.nombre_completo}</td>
+      <td style="padding: 12px 16px; vertical-align: middle; color: var(--text-secondary);">${e.area}</td>
+      <td style="padding: 12px 16px; vertical-align: middle; text-align: right; font-family: monospace;">${e.minutos_acumulados} min</td>
+      <td style="padding: 12px 16px; vertical-align: middle; text-align: right; font-weight: 600; color: #f87171; font-family: monospace;">S/. ${e.descuento_proyectado.toFixed(2)}</td>
+      <td style="padding: 12px 16px; vertical-align: middle; text-align: center;">
+        <span style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase;">Por Descontar</span>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+async function refreshCharts() {
+  const desde = document.getElementById('sel-desde').value;
+  const hasta = document.getElementById('sel-hasta').value;
+  const area = document.getElementById('sel-area').value;
+
+  document.getElementById('chart-periodo').textContent = `${desde} a ${hasta}`;
+
+  const params = new URLSearchParams({ desde, hasta, area });
+
+  // 1. Cargar KPIs
+  const kpisResp = await fetch(`/api/dashboard/kpis?${params}`);
+  const kpis = await kpisResp.json();
+  
+  const tasa = kpis.tasa_puntualidad !== undefined && !isNaN(kpis.tasa_puntualidad) ? kpis.tasa_puntualidad : 100;
+  const descuentos = kpis.total_descuentos !== undefined && !isNaN(kpis.total_descuentos) ? kpis.total_descuentos : 0;
+  const minutos = kpis.minutos_tardanza !== undefined && !isNaN(kpis.minutos_tardanza) ? kpis.minutos_tardanza : 0;
+  const ausentismo = kpis.pct_ausentismo !== undefined && !isNaN(kpis.pct_ausentismo) ? kpis.pct_ausentismo : 0;
+
+  document.getElementById('val-puntualidad').textContent = `${tasa}%`;
+  document.getElementById('val-descuentos').textContent = `S/. ${descuentos.toFixed(2)}`;
+  document.getElementById('val-minutos').textContent = `${minutos} min`;
+  document.getElementById('val-ausentismo').textContent = `${ausentismo}%`;
+
+  // 2. Cargar Tabla Inferior
+  updateTopEmployeesTable(area, desde, hasta);
+
+  // 3. Destruir gráficos anteriores si existen
+  if (lineChart) {
+    lineChart.destroy();
+    lineChart = null;
+  }
+  if (donutChart) {
+    donutChart.destroy();
+    donutChart = null;
+  }
+
+  // 4. Renderizar Gráfico de Líneas (Tendencia)
+  const tendResp = await fetch(`/api/dashboard/tendencia_tardanzas?${params}`);
+  const tend = await tendResp.json();
+
+  if (tend && tend.data && tend.data.length > 0) {
+    const lineCtx = document.getElementById('chart-lineas').getContext('2d');
+    lineChart = new Chart(lineCtx, {
+      type: 'line',
+      data: {
+        labels: tend.labels,
+        datasets: [{
+          label: 'Tardanzas',
+          data: tend.data,
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59, 130, 246, 0.08)',
+          fill: true,
+          tension: 0.35,
+          borderWidth: 2,
+          pointBackgroundColor: '#3b82f6',
+          pointRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#161b22', borderColor: '#30363d', borderWidth: 1,
+            titleColor: '#e6edf3', bodyColor: '#8b949e',
+          }
+        },
+        scales: {
+          x: { grid: { color: '#21262d' }, ticks: { color: '#8b949e', font: { family: 'Inter', size: 11 } } },
+          y: { grid: { color: '#21262d' }, ticks: { color: '#8b949e', font: { family: 'Inter', size: 11 } }, min: 0 }
+        }
+      }
+    });
+  }
+
+  // 5. Renderizar Gráfico de Donut (Distribución)
+  const distResp = await fetch(`/api/dashboard/distribucion_descuentos?${params}`);
+  const dist = await distResp.json();
+
+  if (dist && dist.data && dist.data.length > 0) {
+    const donutCtx = document.getElementById('chart-donas').getContext('2d');
+    donutChart = new Chart(donutCtx, {
+      type: 'doughnut',
+      data: {
+        labels: dist.labels,
+        datasets: [{
+          data: dist.data,
+          backgroundColor: [
+            '#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6',
+            '#ec4899', '#14b8a6', '#f43f5e', '#84cc16', '#a855f7'
+          ],
+          borderWidth: 0,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'right', labels: { color: '#8b949e', font: { family: 'Inter', size: 11 }, boxWidth: 12 } },
+          tooltip: {
+            backgroundColor: '#161b22', borderColor: '#30363d', borderWidth: 1,
+            titleColor: '#e6edf3', bodyColor: '#8b949e',
+            callbacks: {
+              label: function(context) {
+                return ` ${context.label}: ${context.raw}%`;
+              }
+            }
+          },
+        },
+        cutout: '70%',
+      },
+    });
+  }
+}
+
+// Inicializar al cargar
+document.addEventListener('DOMContentLoaded', () => {
+  refreshCharts();
+});
+</script>
+{% endblock %}

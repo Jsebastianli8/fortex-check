@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iniciar Sesión — Fortex-Check</title>
+  <meta name="description" content="Accede al sistema de control de asistencias Fortex-Check">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/fortex.css') }}" rel="stylesheet">
+</head>
+
+<body>
+  <div class="fx-login-bg">
+    <div class="fx-login-card">
+
+      <div class="fx-login-logo">
+        <div class="fx-login-icon">⚡</div>
+        <h1 style="font-size:22px;font-weight:800;margin-bottom:4px;">Fortex-Check</h1>
+        <p style="color:var(--text-muted);font-size:13px;">Sistema de Control de Asistencias</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+      <div class="fx-alert fx-alert-{{ category }}" style="margin-bottom:16px;">
+        <i class="bi bi-exclamation-circle-fill"></i> {{ message }}
+      </div>
+      {% endfor %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('auth.login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+
+        <div class="fx-form-group">
+          <label class="fx-label" for="username">
+            <i class="bi bi-person"></i> Usuario o Correo
+          </label>
+          <input id="username" name="username" type="text" class="fx-input" placeholder="tu_usuario" required
+            autocomplete="username" autofocus>
+        </div>
+
+        <div class="fx-form-group">
+          <label class="fx-label" for="password">
+            <i class="bi bi-lock"></i> Contraseña
+          </label>
+          <div style="position:relative;">
+            <input id="password" name="password" type="password" class="fx-input" placeholder="••••••••" required
+              autocomplete="current-password" style="padding-right:42px;">
+            <button type="button" onclick="togglePass()"
+              style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:16px;">
+              <i class="bi bi-eye" id="pass-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;">
+          <label
+            style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-secondary);">
+            <input type="checkbox" name="remember" style="accent-color:var(--accent);">
+            Recordarme
+          </label>
+        </div>
+
+        <button type="submit" class="fx-btn fx-btn-primary" style="width:100%;justify-content:center;padding:11px;">
+          <i class="bi bi-box-arrow-in-right"></i> Ingresar al Sistema
+        </button>
+      </form>
+
+      <p style="text-align:center;margin-top:24px;font-size:11px;color:var(--text-muted);">
+        Fortex-Check v1.0 &copy; {{ now.year if now is defined else '2024' }} — RRHH
+      </p>
+    </div>
+  </div>
+
+  <script>
+    function togglePass() {
+      const inp = document.getElementById('password');
+      const eye = document.getElementById('pass-eye');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        eye.className = 'bi bi-eye-slash';
+      } else {
+        inp.type = 'password';
+        eye.className = 'bi bi-eye';
+      }
+    }
+  </script>
+</body>
+
+</html>

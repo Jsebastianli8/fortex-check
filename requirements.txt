@@ -1,0 +1,15 @@
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.0.5
+Flask-Login==0.6.3
+Flask-WTF==1.2.1
+PyMySQL==1.1.0
+cryptography==42.0.5
+python-dotenv==1.0.1
+Werkzeug==3.0.3
+pyzk==0.9
+WTForms==3.1.2
+supabase>=2.0.0
+pandas>=2.0.0
+openpyxl>=3.1.0
+gunicorn==22.0.0

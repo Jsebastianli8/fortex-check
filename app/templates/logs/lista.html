@@ -1,0 +1,186 @@
+{% extends "layouts/base.html" %}
+{% block title %}Logs de Auditoría{% endblock %}
+{% block page_title %}<i class="bi bi-shield-lock-fill me-2" style="color:var(--accent)"></i>Logs de Auditoría del Sistema{% endblock %}
+
+{% block content %}
+
+<!-- Filtros -->
+<form method="GET" action="{{ url_for('logs.lista') }}">
+  <div class="fx-filter-bar">
+    <div class="fx-form-group">
+      <label class="fx-label">Acción</label>
+      <select name="accion" class="fx-input">
+        <option value="">Todas</option>
+        {% for a in acciones %}
+          <option value="{{ a }}" {% if a == filtros.accion %}selected{% endif %}>{{ a }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="fx-form-group">
+      <label class="fx-label">Usuario</label>
+      <select name="usuario" class="fx-input">
+        <option value="">Todos</option>
+        {% for u in usuarios %}
+          <option value="{{ u.username }}" {% if u.username == filtros.usuario %}selected{% endif %}>{{ u.username }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="fx-form-group">
+      <label class="fx-label">Desde</label>
+      <input type="date" name="fecha_inicio" class="fx-input" value="{{ filtros.fecha_inicio }}">
+    </div>
+    <div class="fx-form-group">
+      <label class="fx-label">Hasta</label>
+      <input type="date" name="fecha_fin" class="fx-input" value="{{ filtros.fecha_fin }}">
+    </div>
+    <div style="display:flex;gap:8px;align-self:flex-end;">
+      <button type="submit" class="fx-btn fx-btn-primary"><i class="bi bi-search"></i> Filtrar</button>
+      <a href="{{ url_for('logs.lista') }}" class="fx-btn fx-btn-ghost"><i class="bi bi-x"></i></a>
+    </div>
+  </div>
+</form>
+
+<div class="fx-card">
+  <div class="fx-card-header">
+    <span class="fx-card-title">
+      <i class="bi bi-list-ul" style="color:var(--accent)"></i>
+      Registro de Eventos
+    </span>
+    <span style="font-size:12px;color:var(--text-muted);">{{ paginacion.total }} eventos totales</span>
+  </div>
+
+  <div class="fx-table-wrapper">
+    <table id="tabla-logs" class="fx-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Usuario</th>
+          <th>Acción</th>
+          <th>Descripción</th>
+          <th>Entidad</th>
+          <th>IP Origen</th>
+          <th>Detalle</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td style="font-family:monospace;font-size:11.5px;white-space:nowrap;color:var(--text-secondary);">
+            {{ log.timestamp.strftime('%d/%m/%Y %H:%M:%S') if log.timestamp else '-' }}
+          </td>
+          <td>
+            <div style="display:flex;align-items:center;gap:7px;">
+              <div class="fx-avatar" style="width:22px;height:22px;font-size:9px;">
+                {{ (log.usuario.username[:2].upper() if log.usuario else 'SY') }}
+              </div>
+              <span style="font-size:13px;font-weight:500;">{{ log.usuario.username if log.usuario else 'sistema' }}</span>
+            </div>
+          </td>
+          <td>
+            <span class="fx-badge {% if log.accion in ['LOGIN','LOGOUT'] %}badge-presente{% elif log.accion == 'MODIFICACION' %}badge-tardanza{% elif log.accion in ['ELIMINAR'] %}badge-falta{% elif log.accion == 'CARGA_ARCHIVO' %}badge-justificado{% else %}badge-sin_horario{% endif %}">
+              {{ log.accion }}
+            </span>
+          </td>
+          <td style="font-size:12.5px;max-width:400px;">
+            <span title="{{ log.descripcion }}">
+              {{ log.descripcion[:80] }}{% if log.descripcion|length > 80 %}…{% endif %}
+            </span>
+          </td>
+          <td>
+            {% if log.entidad %}
+              <span style="font-size:11px;color:var(--text-muted);">{{ log.entidad }}</span>
+              {% if log.entidad_id %}<span style="font-size:10px;color:var(--text-muted);"> #{{ log.entidad_id }}</span>{% endif %}
+            {% else %}-{% endif %}
+          </td>
+          <td style="font-family:monospace;font-size:11px;color:var(--text-muted);">{{ log.ip_origen or '-' }}</td>
+          <td>
+            {% if log.valor_anterior or log.valor_nuevo %}
+            <button
+              class="fx-btn fx-btn-ghost fx-btn-sm fx-btn-icon"
+              onclick="verDetalleLog({{ log.id }})"
+              title="Ver diff de cambios"
+            >
+              <i class="bi bi-eye-fill" style="color:var(--info);"></i>
+            </button>
+            {% else %}
+            <span style="color:var(--text-muted);font-size:12px;">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="text-align:center;color:var(--text-muted);padding:40px;">
+            <i class="bi bi-inbox" style="font-size:32px;display:block;margin-bottom:8px;opacity:0.4;"></i>
+            No hay logs para los filtros seleccionados.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Paginación -->
+  {% if paginacion.pages > 1 %}
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+    <span style="font-size:12px;color:var(--text-muted);">Página {{ paginacion.page }} de {{ paginacion.pages }}</span>
+    <div style="display:flex;gap:4px;">
+      {% if paginacion.has_prev %}
+        <a href="{{ url_for('logs.lista', page=paginacion.prev_num, **filtros) }}" class="fx-btn fx-btn-ghost fx-btn-sm"><i class="bi bi-chevron-left"></i></a>
+      {% endif %}
+      {% for num in paginacion.iter_pages() %}
+        {% if num %}
+          <a href="{{ url_for('logs.lista', page=num, **filtros) }}"
+             class="fx-btn fx-btn-sm {% if num == paginacion.page %}fx-btn-primary{% else %}fx-btn-ghost{% endif %}">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if paginacion.has_next %}
+        <a href="{{ url_for('logs.lista', page=paginacion.next_num, **filtros) }}" class="fx-btn fx-btn-ghost fx-btn-sm"><i class="bi bi-chevron-right"></i></a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Modal Detalle de Log -->
+<div class="fx-modal-overlay" id="modal-log-detalle">
+  <div class="fx-modal" style="max-width:780px;">
+    <div class="fx-modal-header">
+      <span style="font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;">
+        <i class="bi bi-code-square" style="color:var(--accent)"></i>
+        Detalle del Cambio
+      </span>
+      <button data-modal-close class="fx-btn fx-btn-ghost fx-btn-icon">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+    <div class="fx-modal-body">
+      <p id="log-descripcion" style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;padding:12px;background:var(--bg-base);border-radius:var(--radius-sm);"></p>
+      <div class="fx-diff">
+        <div>
+          <div class="fx-diff-label diff-before-label"><i class="bi bi-dash-circle-fill"></i> Valor Anterior</div>
+          <pre class="fx-diff-box fx-diff-before" id="diff-before"></pre>
+        </div>
+        <div>
+          <div class="fx-diff-label diff-after-label"><i class="bi bi-plus-circle-fill"></i> Valor Nuevo</div>
+          <pre class="fx-diff-box fx-diff-after" id="diff-after"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  initDataTable('#tabla-logs', {
+    paging: false,
+    searching: false,
+    ordering: true,
+    order: [[0, 'desc']],
+    info: false,
+  });
+});
+</script>
+{% endblock %}

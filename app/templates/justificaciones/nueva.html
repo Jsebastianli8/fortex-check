@@ -1,0 +1,75 @@
+{% extends "layouts/base.html" %}
+{% block title %}Nueva Justificación{% endblock %}
+{% block page_title %}<i class="bi bi-file-earmark-plus me-2" style="color:var(--info)"></i>Cargar Justificación{% endblock %}
+
+{% block content %}
+<div style="max-width:580px;margin:0 auto;">
+  <div class="fx-card">
+    <div class="fx-card-header">
+      <span class="fx-card-title">Justificación de Asistencia</span>
+      <a href="{{ url_for('asistencias.lista') }}" class="fx-btn fx-btn-ghost fx-btn-sm">
+        <i class="bi bi-arrow-left"></i> Volver
+      </a>
+    </div>
+
+    <!-- Datos de la asistencia -->
+    {% if asistencia.empleado %}
+    <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:20px;">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div style="font-size:12px;color:var(--text-muted);">Empleado</div>
+          <div style="font-weight:600;">{{ asistencia.empleado.nombre_completo }}</div>
+        </div>
+        <div>
+          <div style="font-size:12px;color:var(--text-muted);">Fecha</div>
+          <div style="font-weight:600;color:var(--accent);">{{ asistencia.fecha | fecha_es }}</div>
+        </div>
+        <div>
+          <div style="font-size:12px;color:var(--text-muted);">Estado actual</div>
+          <span class="fx-badge badge-{{ asistencia.estado }}">{{ asistencia.estado | capitalize }}</span>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <form method="POST" enctype="multipart/form-data">
+      <div class="fx-form-group">
+        <label class="fx-label" for="tipo">Tipo de Justificación <span style="color:var(--danger);">*</span></label>
+        <select id="tipo" name="tipo" class="fx-input" required>
+          {% for t in tipos %}
+            <option value="{{ t }}">{{ t | replace('_',' ') | capitalize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="fx-form-group">
+        <label class="fx-label" for="descripcion">Descripción / Notas</label>
+        <textarea id="descripcion" name="descripcion" class="fx-input" rows="3"
+          placeholder="Ej: Paciente hospitalizado, presenta constancia médica del MINSA..."></textarea>
+      </div>
+
+      <div class="fx-form-group">
+        <label class="fx-label">Archivo Adjunto (PDF, JPG o PNG)</label>
+        <div class="fx-dropzone">
+          <input type="file" name="archivo_pdf" id="archivo_pdf" accept=".pdf,.jpg,.jpeg,.png">
+          <div class="fx-dropzone-icon">📄</div>
+          <div class="fx-dropzone-text">Arrastra el documento aquí o haz clic</div>
+          <div class="fx-dropzone-hint">PDF, JPG, PNG — Máx 16 MB</div>
+        </div>
+      </div>
+
+      <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.25);border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:20px;font-size:12.5px;color:var(--info);">
+        <i class="bi bi-info-circle-fill"></i>
+        Al guardar, el estado de la asistencia cambiará automáticamente a <strong>Justificado</strong>.
+      </div>
+
+      <div style="display:flex;gap:12px;justify-content:flex-end;">
+        <a href="{{ url_for('asistencias.lista') }}" class="fx-btn fx-btn-ghost">Cancelar</a>
+        <button type="submit" class="fx-btn fx-btn-primary">
+          <i class="bi bi-cloud-upload-fill"></i> Guardar Justificación
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

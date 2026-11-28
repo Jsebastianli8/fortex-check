@@ -1,0 +1,93 @@
+{% extends "layouts/base.html" %}
+{% block title %}Horarios — {{ empleado.nombre_completo }}{% endblock %}
+{% block page_title %}<i class="bi bi-clock-fill me-2" style="color:var(--warning)"></i>Horarios de {{ empleado.nombre_completo }}{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 320px;gap:24px;align-items:start;">
+
+  <!-- Tabla de horarios actuales -->
+  <div class="fx-card">
+    <div class="fx-card-header">
+      <span class="fx-card-title">
+        <i class="bi bi-calendar-week-fill" style="color:var(--accent)"></i>
+        Horario Asignado
+      </span>
+      <a href="{{ url_for('empleados.lista') }}" class="fx-btn fx-btn-ghost fx-btn-sm">
+        <i class="bi bi-arrow-left"></i> Volver
+      </a>
+    </div>
+
+    {% if horarios %}
+    <table class="fx-table">
+      <thead>
+        <tr><th>Día</th><th>Entrada</th><th>Salida</th><th>Tolerancia</th><th>Estado</th></tr>
+      </thead>
+      <tbody>
+        {% for h in horarios %}
+        <tr>
+          <td style="font-weight:600;">{{ h.dia_nombre }}</td>
+          <td style="font-family:monospace;color:var(--success);">{{ h.hora_entrada.strftime('%H:%M') if h.hora_entrada else '-' }}</td>
+          <td style="font-family:monospace;color:var(--info);">{{ h.hora_salida.strftime('%H:%M') if h.hora_salida else '-' }}</td>
+          <td style="font-size:12px;color:var(--text-muted);">{{ h.tolerancia_minutos }} min</td>
+          <td>
+            {% if h.activo %}
+              <span class="fx-badge badge-presente" style="font-size:10px;">Activo</span>
+            {% else %}
+              <span class="fx-badge badge-falta" style="font-size:10px;">Inactivo</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="text-align:center;padding:32px;color:var(--text-muted);">
+      <i class="bi bi-clock" style="font-size:32px;display:block;margin-bottom:8px;opacity:0.3;"></i>
+      No hay horarios asignados aún.
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Formulario para agregar/actualizar horario -->
+  <div class="fx-card">
+    <div class="fx-card-header">
+      <span class="fx-card-title">
+        <i class="bi bi-plus-circle-fill" style="color:var(--accent)"></i>
+        Asignar Horario
+      </span>
+    </div>
+    <form method="POST">
+      <div class="fx-form-group">
+        <label class="fx-label" for="dia_semana">Día de la Semana</label>
+        <select id="dia_semana" name="dia_semana" class="fx-input">
+          <option value="0">Lunes</option>
+          <option value="1">Martes</option>
+          <option value="2">Miércoles</option>
+          <option value="3">Jueves</option>
+          <option value="4">Viernes</option>
+          <option value="5">Sábado</option>
+          <option value="6">Domingo</option>
+        </select>
+      </div>
+      <div class="fx-form-group">
+        <label class="fx-label" for="hora_entrada">Hora de Entrada</label>
+        <input type="time" id="hora_entrada" name="hora_entrada" class="fx-input" required value="08:00">
+      </div>
+      <div class="fx-form-group">
+        <label class="fx-label" for="hora_salida">Hora de Salida</label>
+        <input type="time" id="hora_salida" name="hora_salida" class="fx-input" required value="17:00">
+      </div>
+      <div class="fx-form-group">
+        <label class="fx-label" for="tolerancia">Tolerancia (minutos)</label>
+        <input type="number" id="tolerancia" name="tolerancia" class="fx-input" value="10" min="0" max="60">
+      </div>
+      <button type="submit" class="fx-btn fx-btn-primary" style="width:100%;justify-content:center;">
+        <i class="bi bi-check-lg"></i> Guardar Horario
+      </button>
+    </form>
+    <p style="font-size:11px;color:var(--text-muted);margin-top:10px;text-align:center;">
+      Si ya existe horario para el día, se actualizará.
+    </p>
+  </div>
+</div>
+{% endblock %}

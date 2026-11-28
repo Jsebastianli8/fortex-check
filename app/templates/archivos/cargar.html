@@ -1,0 +1,355 @@
+{% extends "layouts/base.html" %}
+{% block title %}Cargar Biométrico{% endblock %}
+{% block page_title %}<i class="bi bi-upload me-2" style="color:var(--accent)"></i>Cargar Datos del Biométrico{% endblock %}
+
+{% block content %}
+<div style="max-width:800px;margin:0 auto;">
+
+  <!-- Tabs de método -->
+  <div style="display:flex;gap:0;margin-bottom:24px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);padding:4px;">
+    <button id="tab-csv" onclick="switchTab('csv')"
+            class="fx-btn"
+            style="flex:1;justify-content:center;border-radius:9px;transition:all 0.2s;">
+      <i class="bi bi-file-earmark-csv-fill"></i> Cargar CSV / TXT
+    </button>
+    <button id="tab-personal" onclick="switchTab('personal')"
+            class="fx-btn"
+            style="flex:1;justify-content:center;border-radius:9px;transition:all 0.2s;">
+      <i class="bi bi-person-lines-fill"></i> Importar Personal
+    </button>
+    <button id="tab-red" onclick="switchTab('red')"
+            class="fx-btn"
+            style="flex:1;justify-content:center;border-radius:9px;transition:all 0.2s;">
+      <i class="bi bi-wifi"></i> Conexión TCP/IP Directa
+    </button>
+  </div>
+
+  <!-- Panel CSV -->
+  <div id="panel-csv">
+    <div class="fx-card">
+      <div class="fx-card-header">
+        <span class="fx-card-title">
+          <i class="bi bi-file-earmark-csv-fill" style="color:var(--success)"></i>
+          Importar desde Archivo CSV / TXT
+        </span>
+      </div>
+
+      <div style="background:rgba(37,99,235,0.08);border:1px solid rgba(37,99,235,0.25);border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:20px;font-size:12.5px;color:var(--info);">
+        <i class="bi bi-info-circle-fill"></i>
+        <strong>Formato esperado del archivo:</strong>
+        <code style="display:block;margin-top:6px;background:var(--bg-base);padding:8px 10px;border-radius:4px;font-size:11px;color:var(--text-primary);">
+          ID_Empleado, Nombre, Fecha (DD/MM/YYYY), Hora (HH:MM:SS), Tipo (E/S)<br>
+          1234, Juan Pérez, 15/04/2024, 08:05:33, E<br>
+          1234, Juan Pérez, 15/04/2024, 17:02:10, S
+        </code>
+        El sistema detecta automáticamente el separador (coma o punto y coma).
+      </div>
+
+      <form method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="accion" value="csv">
+
+        <div class="fx-dropzone" style="margin-bottom:20px;">
+          <input type="file" name="archivo_csv" id="archivo_csv" accept=".csv,.txt" required>
+          <div class="fx-dropzone-icon">📂</div>
+          <div class="fx-dropzone-text">Arrastra el archivo aquí o haz clic para seleccionar</div>
+          <div class="fx-dropzone-hint">Soporta .csv y .txt — Máximo 16 MB</div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+          <div class="fx-form-group" style="margin:0;">
+            <label class="fx-label">Fecha Inicio (para procesar)</label>
+            <input type="date" name="fecha_inicio" class="fx-input" id="fecha_inicio_csv">
+          </div>
+          <div class="fx-form-group" style="margin:0;">
+            <label class="fx-label">Fecha Fin</label>
+            <input type="date" name="fecha_fin" class="fx-input" id="fecha_fin_csv">
+          </div>
+        </div>
+
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:20px;font-size:13.5px;color:var(--text-primary);">
+          <input type="checkbox" name="procesar_ahora" checked style="accent-color:var(--accent);width:16px;height:16px;">
+          Procesar asistencias automáticamente después de la importación
+        </label>
+
+        <button type="submit" class="fx-btn fx-btn-primary" style="width:100%;justify-content:center;padding:12px;">
+          <i class="bi bi-cloud-upload-fill"></i> Importar y Procesar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Panel IMPORTAR PERSONAL (Excel) -->
+  <div id="panel-personal" style="display:none;">
+    <div class="fx-card">
+      <div class="fx-card-header">
+        <span class="fx-card-title">
+          <i class="bi bi-person-lines-fill" style="color:var(--accent)"></i>
+          Importación Masiva de Personal desde Excel
+        </span>
+      </div>
+
+      <!-- Información del formato esperado -->
+      <div style="background:rgba(37,99,235,0.08);border:1px solid rgba(37,99,235,0.25);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:20px;font-size:12.5px;color:var(--info);">
+        <div style="display:flex;align-items:flex-start;gap:8px;">
+          <i class="bi bi-table" style="margin-top:2px;"></i>
+          <div>
+            <strong>Columnas requeridas en el archivo .xlsx:</strong>
+            <div style="margin-top:8px;overflow-x:auto;">
+              <table style="border-collapse:collapse;font-size:11px;color:var(--text-primary);width:100%;">
+                <thead>
+                  <tr style="background:rgba(255,255,255,0.05);">
+                    <th style="padding:5px 10px;border:1px solid var(--border);font-weight:700;color:var(--text-secondary);">APELLIDO <span style="color:var(--danger);">*</span></th>
+                    <th style="padding:5px 10px;border:1px solid var(--border);font-weight:700;color:var(--text-secondary);">NOMBRE <span style="color:var(--danger);">*</span></th>
+                    <th style="padding:5px 10px;border:1px solid var(--border);font-weight:700;color:var(--text-secondary);">DNI <span style="color:var(--danger);">*</span></th>
+                    <th style="padding:5px 10px;border:1px solid var(--border);font-weight:700;color:var(--text-secondary);">ID BIOMÉTRICO <span style="color:var(--danger);">*</span></th>
+                    <th style="padding:5px 10px;border:1px solid var(--border);font-weight:700;color:var(--text-secondary);">CAMPAÑA <span style="color:var(--danger);">*</span></th>
+                    <th style="padding:5px 10px;border:1px solid var(--border);font-weight:700;color:var(--text-secondary);">CARGO</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td style="padding:5px 10px;border:1px solid var(--border);color:var(--text-secondary);">LOPEZ</td>
+                    <td style="padding:5px 10px;border:1px solid var(--border);color:var(--text-secondary);">MARIA</td>
+                    <td style="padding:5px 10px;border:1px solid var(--border);color:var(--text-secondary);">07312845</td>
+                    <td style="padding:5px 10px;border:1px solid var(--border);color:var(--text-secondary);">12</td>
+                    <td style="padding:5px 10px;border:1px solid var(--border);color:var(--text-secondary);">VENTAS</td>
+                    <td style="padding:5px 10px;border:1px solid var(--border);color:var(--text-secondary);">Supervisora</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div style="margin-top:8px;color:var(--text-muted);">
+              <i class="bi bi-info-circle"></i> Si el DNI ya existe se <strong style="color:var(--warning);">actualiza</strong> el registro existente (UPSERT). Los DNIs con ceros a la izquierda se preservan.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dropzone Excel -->
+      <div class="fx-dropzone" id="excel-dropzone" style="margin-bottom:20px;border-color:rgba(37,99,235,0.4);">
+        <input type="file" id="archivo_excel" accept=".xlsx,.xls">
+        <div class="fx-dropzone-icon">📊</div>
+        <div class="fx-dropzone-text" id="excel-dropzone-text">Arrastra el archivo Excel aquí o haz clic para seleccionar</div>
+        <div class="fx-dropzone-hint">Solo .xlsx / .xls &mdash; Máximo 16 MB</div>
+      </div>
+
+      <!-- Panel de errores de filas (visible tras importación) -->
+      <div id="excel-errores-panel" style="display:none;margin-bottom:16px;">
+        <details open>
+          <summary style="cursor:pointer;font-size:12px;color:var(--warning);user-select:none;padding:6px 0;">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span id="excel-errores-count">0 filas con advertencias</span> (los demás se guardaron correctamente)
+          </summary>
+          <div id="excel-errores-lista"
+               style="margin-top:8px;background:var(--bg-base);border-radius:var(--radius-sm);padding:12px;
+                      font-size:11.5px;font-family:monospace;color:var(--text-secondary);
+                      max-height:180px;overflow-y:auto;border:1px solid var(--border);"></div>
+        </details>
+      </div>
+
+      <!-- Botón de importación -->
+      <button type="button" id="btn-importar-excel"
+              class="fx-btn fx-btn-primary"
+              style="width:100%;justify-content:center;padding:12px;">
+        <i class="bi bi-cloud-upload-fill" id="btn-excel-icon"></i>
+        <span id="btn-excel-text">Importar Personal</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Panel Red TCP/IP -->
+  <div id="panel-red" style="display:none;">
+    <div class="fx-card">
+      <div class="fx-card-header">
+        <span class="fx-card-title">
+          <i class="bi bi-wifi" style="color:var(--accent)"></i>
+          Extracción TCP/IP (ZKTeco)
+        </span>
+      </div>
+
+      <!-- ① STATUS BAR DINÁMICO -->
+      <div id="biometric-status-container">
+        <span class="biometric-dot"></span>
+        <span id="biometric-status-text">Estado: Desconectado / Inactivo</span>
+      </div>
+
+      <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:20px;font-size:12.5px;color:var(--warning);">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        Requiere red local y que el dispositivo biométrico esté encendido y accesible.
+        Protocolo: <code>pyzk</code> — Puerto estándar ZKTeco: <strong>4370</strong>
+      </div>
+
+      <!-- Formulario: el submit lo maneja JS vía Fetch (NO recarga la página) -->
+      <form id="form-biometrico">
+        <input type="hidden" name="accion" value="red">
+        <div style="display:grid;grid-template-columns:1fr 100px 80px;gap:16px;margin-bottom:20px;">
+          <div class="fx-form-group" style="margin:0;">
+            <label class="fx-label">IP del Biométrico</label>
+            <input type="text" name="zk_ip" id="zk_ip" class="fx-input"
+                   placeholder="192.168.1.230" required
+                   pattern="^(\d{1,3}\.){3}\d{1,3}$"
+                   value="{{ config.get('ZK_IP', '192.168.1.230') }}">
+          </div>
+          <div class="fx-form-group" style="margin:0;">
+            <label class="fx-label">Puerto</label>
+            <input type="number" name="zk_port" id="zk_port" class="fx-input"
+                   value="{{ config.get('ZK_PORT', 4370) }}" min="1" max="65535">
+          </div>
+          <div class="fx-form-group" style="margin:0;">
+            <label class="fx-label">Timeout (s)</label>
+            <input type="number" name="zk_timeout" id="zk_timeout" class="fx-input"
+                   value="{{ config.get('ZK_TIMEOUT', 10) }}" min="1" max="60">
+          </div>
+        </div>
+        <!-- ② BOTÓN CON ID para que JS lo controle -->
+        <button type="button" id="btn-extraer"
+                class="fx-btn fx-btn-primary"
+                style="width:100%;justify-content:center;padding:12px;">
+          <i class="bi bi-plug-fill" id="btn-extraer-icon"></i>
+          <span id="btn-extraer-text">Conectar y Extraer Marcaciones</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Resultado del procesamiento -->
+  {% if resultado %}
+  <div class="fx-card" style="margin-top:20px;">
+    <div class="fx-card-header">
+      <span class="fx-card-title">
+        <i class="bi bi-check-circle-fill" style="color:var(--success)"></i>
+        Resultado del Procesamiento
+      </span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin-bottom:16px;">
+      <div style="text-align:center;padding:16px;background:rgba(34,197,94,0.08);border-radius:var(--radius-sm);border:1px solid rgba(34,197,94,0.2);">
+        <div style="font-size:28px;font-weight:800;color:var(--success);">{{ resultado.insertados }}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Marcaciones Nuevas</div>
+      </div>
+      <div style="text-align:center;padding:16px;background:rgba(139,148,158,0.08);border-radius:var(--radius-sm);border:1px solid var(--border);">
+        <div style="font-size:28px;font-weight:800;color:var(--text-secondary);">{{ resultado.omitidos }}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Duplicadas (omitidas)</div>
+      </div>
+      {% if resultado.contadores %}
+        {% set c = resultado.contadores %}
+        <div style="text-align:center;padding:16px;background:rgba(37,99,235,0.08);border-radius:var(--radius-sm);border:1px solid rgba(37,99,235,0.2);">
+          <div style="font-size:28px;font-weight:800;color:var(--accent);">{{ c.procesados }}</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Asistencias Procesadas</div>
+        </div>
+        <div style="padding:12px;background:var(--bg-base);border-radius:var(--radius-sm);border:1px solid var(--border);font-size:12px;">
+          <div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:var(--text-secondary);">Presentes</span><span style="color:var(--success);font-weight:600;">{{ c.presentes }}</span></div>
+          <div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:var(--text-secondary);">Tardanzas</span><span style="color:var(--warning);font-weight:600;">{{ c.tardanzas }}</span></div>
+          <div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:var(--text-secondary);">Faltas</span><span style="color:var(--danger);font-weight:600;">{{ c.faltas }}</span></div>
+          <div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:var(--text-secondary);">Sin horario</span><span style="color:var(--text-muted);font-weight:600;">{{ c.sin_horario }}</span></div>
+        </div>
+      {% endif %}
+    </div>
+
+    {% if resultado.errores_csv %}
+    <details style="margin-top:12px;">
+      <summary style="cursor:pointer;font-size:12px;color:var(--warning);user-select:none;">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        {{ resultado.errores_csv|length }} advertencias del CSV
+      </summary>
+      <div style="margin-top:8px;background:var(--bg-base);border-radius:var(--radius-sm);padding:12px;font-size:11px;font-family:monospace;color:var(--text-secondary);max-height:150px;overflow-y:auto;">
+        {% for e in resultado.errores_csv %}<div>{{ e }}</div>{% endfor %}
+      </div>
+    </details>
+    {% endif %}
+
+    <div style="margin-top:16px;display:flex;gap:10px;">
+      <a href="{{ url_for('asistencias.lista') }}" class="fx-btn fx-btn-primary">
+        <i class="bi bi-calendar-check-fill"></i> Ver Asistencias
+      </a>
+      <a href="{{ url_for('archivos.cargar') }}" class="fx-btn fx-btn-ghost">
+        <i class="bi bi-arrow-counterclockwise"></i> Cargar otro archivo
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
+</div><!-- /.max-width container -->
+
+<!-- ③ MODAL DE RESULTADO BIOMÉTRICO (éxito o error) -->
+<div class="fx-modal-overlay" id="modal-biometrico-result">
+  <div class="fx-modal" style="max-width:420px;">
+    <div class="fx-modal-header">
+      <span id="modal-bio-title" class="fx-card-title">Resultado</span>
+      <button class="fx-btn fx-btn-ghost fx-btn-icon" data-modal-close>
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+    <div class="fx-modal-body" style="padding:8px 24px 24px;">
+
+      <!-- Animación SVG (success o error, se inyecta por JS) -->
+      <div id="modal-bio-anim" class="fx-anim-wrapper">
+
+        <!-- ── SVG de ÉXITO (check verde) ── -->
+        <svg id="anim-success" class="fx-anim-circle success-animation"
+             viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" style="display:none;">
+          <circle class="anim-circle-track" cx="40" cy="40" r="34"/>
+          <circle class="anim-circle-fill"  cx="40" cy="40" r="34"
+                  transform="rotate(-90 40 40)"/>
+          <polyline class="anim-check" points="22,42 35,55 58,28"/>
+        </svg>
+
+        <!-- ── SVG de ERROR (cruz roja) ── -->
+        <svg id="anim-error" class="fx-anim-circle error-animation"
+             viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" style="display:none;">
+          <circle class="anim-circle-track" cx="40" cy="40" r="34"/>
+          <circle class="anim-circle-fill"  cx="40" cy="40" r="34"
+                  transform="rotate(-90 40 40)"/>
+          <line class="anim-cross" x1="27" y1="27" x2="53" y2="53"/>
+          <line class="anim-cross" x1="53" y1="27" x2="27" y2="53"/>
+        </svg>
+
+        <p id="modal-bio-heading" class="fx-anim-title"></p>
+        <p id="modal-bio-detail"  class="fx-anim-subtitle"></p>
+      </div>
+
+      <!-- Botón para cerrar y (en éxito) enlace a asistencias -->
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:4px;">
+        <button class="fx-btn fx-btn-ghost" data-modal-close id="modal-bio-close">Cerrar</button>
+        <a id="modal-bio-ver" href="{{ url_for('asistencias.lista') }}"
+           class="fx-btn fx-btn-primary" style="display:none;">
+          <i class="bi bi-calendar-check-fill"></i> Ver Asistencias
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/**
+ * Lógica de la página /archivos/cargar
+ * Tab switching + inicialización de fechas.
+ * La lógica AJAX del biométrico vive en BiometricoUI (fortex.js).
+ */
+
+// ── TAB SWITCHING (csv | personal | red) ──────────────────
+const _TABS = ['csv', 'personal', 'red'];
+
+function switchTab(tab) {
+  _TABS.forEach(function(t) {
+    var panel = document.getElementById('panel-' + t);
+    var btn   = document.getElementById('tab-' + t);
+    if (!panel || !btn) return;
+    var activo = (t === tab);
+    panel.style.display  = activo ? '' : 'none';
+    btn.style.background = activo ? 'var(--accent)' : '';
+    btn.style.color      = activo ? 'white' : '';
+  });
+}
+
+// ── FECHAS POR DEFECTO ─────────────────────────────────────
+const today = new Date().toISOString().split('T')[0];
+document.getElementById('fecha_inicio_csv').value = today;
+document.getElementById('fecha_fin_csv').value = today;
+
+// ── INICIALIZAR PESTAÑA CSV ACTIVA ─────────────────────────
+switchTab('csv');
+</script>
+{% endblock %}

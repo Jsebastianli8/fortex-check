@@ -1,0 +1,147 @@
+{% extends "layouts/base.html" %}
+{% block title %}Editar Asistencia{% endblock %}
+{% block page_title %}<i class="bi bi-pencil-fill me-2" style="color:var(--warning)"></i>Editar Asistencia{% endblock %}
+
+{% block content %}
+<div style="max-width:620px;margin:0 auto;">
+  <div class="fx-card">
+    <div class="fx-card-header">
+      <span class="fx-card-title">
+        <i class="bi bi-calendar-event" style="color:var(--accent)"></i>
+        Modificar Registro de Asistencia
+      </span>
+      <a href="{{ url_for('asistencias.lista') }}" class="fx-btn fx-btn-ghost fx-btn-sm">
+        <i class="bi bi-arrow-left"></i> Volver
+      </a>
+    </div>
+
+    <!-- Info del empleado -->
+    {% if asistencia.empleado %}
+    <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:20px;">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div style="font-size:13px;color:var(--text-muted);margin-bottom:2px;">Empleado</div>
+          <div style="font-size:15px;font-weight:600;">{{ asistencia.empleado.nombre_completo }}</div>
+        </div>
+        <div>
+          <div style="font-size:13px;color:var(--text-muted);margin-bottom:2px;">DNI</div>
+          <div style="font-family:monospace;font-weight:600;">{{ asistencia.empleado.dni }}</div>
+        </div>
+        <div>
+          <div style="font-size:13px;color:var(--text-muted);margin-bottom:2px;">Campaña</div>
+          <div style="font-size:14px;">{{ asistencia.empleado.campana }}</div>
+        </div>
+        <div>
+          <div style="font-size:13px;color:var(--text-muted);margin-bottom:2px;">Fecha</div>
+          <div style="font-size:15px;font-weight:600;color:var(--accent);">{{ asistencia.fecha | fecha_es }}</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Estado actual -->
+    <div style="margin-bottom:20px;display:flex;align-items:center;gap:10px;">
+      <span style="font-size:13px;color:var(--text-muted);">Estado actual:</span>
+      <span class="fx-badge badge-{{ asistencia.estado }}">{{ asistencia.estado | capitalize }}</span>
+      {% if asistencia.minutos_retraso %}
+        <span style="font-size:12px;color:var(--warning);">+{{ asistencia.minutos_retraso }} min de retraso</span>
+      {% endif %}
+    </div>
+
+    <form method="POST" action="{{ url_for('asistencias.editar', asistencia_id=asistencia.id) }}">
+      <div class="fx-form-group">
+        <label class="fx-label" for="estado">Nuevo Estado <span style="color:var(--danger);">*</span></label>
+        <select id="estado" name="estado" class="fx-input" required>
+          {% for e in estados %}
+            <option value="{{ e }}" {% if e == asistencia.estado %}selected{% endif %}>
+              {{ e | capitalize }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="fx-form-group">
+          <label class="fx-label" for="hora_entrada_real">Hora de Entrada Real</label>
+          <input
+            type="time"
+            id="hora_entrada_real"
+            name="hora_entrada_real"
+            class="fx-input"
+            value="{{ asistencia.hora_entrada_real.strftime('%H:%M') if asistencia.hora_entrada_real else '' }}"
+          >
+        </div>
+        <div class="fx-form-group">
+          <label class="fx-label" for="hora_salida_real">Hora de Salida Real</label>
+          <input
+            type="time"
+            id="hora_salida_real"
+            name="hora_salida_real"
+            class="fx-input"
+            value="{{ asistencia.hora_salida_real.strftime('%H:%M') if asistencia.hora_salida_real else '' }}"
+          >
+        </div>
+      </div>
+
+      <div class="fx-form-group">
+        <label class="fx-label" for="observacion">Observación / Motivo del Cambio</label>
+        <textarea
+          id="observacion"
+          name="observacion"
+          class="fx-input"
+          rows="3"
+          placeholder="Ej: Marcación manual por falla del biométrico..."
+        >{{ asistencia.observacion or '' }}</textarea>
+      </div>
+
+      <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:20px;font-size:12.5px;color:var(--warning);">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <strong>Auditoría:</strong> Este cambio quedará registrado en el log del sistema con el estado anterior y nuevo, junto con tu usuario y hora exacta.
+      </div>
+
+      <div style="display:flex;gap:12px;justify-content:flex-end;">
+        <a href="{{ url_for('asistencias.lista') }}" class="fx-btn fx-btn-ghost">
+          <i class="bi bi-x"></i> Cancelar
+        </a>
+        <button type="submit" class="fx-btn fx-btn-primary">
+          <i class="bi bi-check-lg"></i> Guardar Cambios
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Si tiene justificación, mostrar info -->
+  {% if asistencia.justificacion %}
+  <div class="fx-card" style="margin-top:16px;">
+    <div class="fx-card-header">
+      <span class="fx-card-title">
+        <i class="bi bi-file-earmark-medical-fill" style="color:var(--info)"></i>
+        Justificación Adjunta
+      </span>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+      <div>
+        <span class="fx-badge" style="background:rgba(56,189,248,0.15);color:var(--info);border-color:rgba(56,189,248,0.3);">
+          {{ asistencia.justificacion.tipo | replace('_',' ') | capitalize }}
+        </span>
+        <span style="font-size:13px;color:var(--text-secondary);margin-left:10px;">
+          {{ asistencia.justificacion.descripcion or '' }}
+        </span>
+      </div>
+      {% if asistencia.justificacion.archivo_path %}
+      <a href="{{ url_for('justificaciones.ver', just_id=asistencia.justificacion.id) }}"
+         target="_blank" class="fx-btn fx-btn-ghost fx-btn-sm">
+        <i class="bi bi-file-earmark-pdf"></i> Ver Archivo
+      </a>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div style="text-align:center;margin-top:12px;">
+    <a href="{{ url_for('justificaciones.nueva', asistencia_id=asistencia.id) }}" class="fx-btn fx-btn-ghost">
+      <i class="bi bi-file-earmark-plus"></i> Agregar Justificación
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
