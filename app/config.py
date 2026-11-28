@@ -1,4 +1,4 @@
-﻿"""
+"""
 app/config.py — Configuraciones de la aplicación
 """
 import os
@@ -7,9 +7,13 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class Config:
-    # Seguridad
+    # Seguridad y Sesiones
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-prod")
     WTF_CSRF_ENABLED = True
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_DURATION = 86400 * 30
 
     # Base de Datos MySQL optimizada (compatible con entorno local y Railway / Producción)
     mysql_url = os.environ.get("MYSQL_URL") or os.environ.get("DATABASE_URL")
@@ -41,7 +45,7 @@ class Config:
         "pool_recycle": 3600,
     }
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ECHO = False  # Cambiar a True para debug de queries
+    SQLALCHEMY_ECHO = False
 
     # Biométrico ZKTeco
     ZK_IP      = os.environ.get("ZK_IP", "192.168.1.230")

@@ -212,7 +212,7 @@ def ActualizarDisponibilidad(fecha: date, tiempo_activo_seg: int, tiempo_total_s
 
 def RegistrarTiempoPlanilla(fecha: date, horas_invertidas: float):
     """
-    Registra las horas invertidas por RRHH en el procesamiento de planilla.
+    Registra las horas invertidas por RRHH en el consolidación de asistencia.
     Permite contrastar Pre-test (manual) vs Post-test (sistema).
     """
     metrica = MetricaServidor.query.filter_by(fecha=fecha).first()
@@ -230,7 +230,7 @@ def RegistrarTiempoPlanilla(fecha: date, horas_invertidas: float):
 
 def ObtenerSnapshotTesis(fecha_inicio: date, fecha_fin: date, area: str = "") -> dict:
     """
-    Genera el snapshot consolidado de TODOS los indicadores de la tesis.
+    Genera el snapshot consolidado de TODOS los indicadores operativos.
     Unifica indicadores de negocio + servidor en un solo diccionario.
 
     Indicadores incluidos:

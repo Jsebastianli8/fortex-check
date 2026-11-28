@@ -1,12 +1,12 @@
 """
-app/controllers/metricas_controller.py — API endpoints para indicadores de tesis
+app/controllers/metricas_controller.py — API endpoints para indicadores operativos
 
 Expone los indicadores operativos del sistema para el Dashboard de administración:
-  - /api/metricas/tesis       → Snapshot consolidado (DS, TPR, II, TA, PRC, TPP)
+  - /api/metricas/tesis       → Snapshot consolidado de indicadores operativos (DS, TPR, II, TA, PRC, TCA)
   - /api/metricas/servidor    → Métricas del servidor (DS, TPR, PRC)
   - /api/metricas/negocio     → Indicadores de negocio (II, TA)
   - /api/metricas/replicacion → Detalle de replicación cloud (PRC)
-  - /api/metricas/planilla    → Registrar/consultar TPP
+  - /api/metricas/planilla    → Registrar/consultar tiempo de consolidación de asistencia
 """
 from datetime import date
 from flask import Blueprint, render_template, request, jsonify
@@ -20,7 +20,7 @@ metricas_bp = Blueprint("metricas", __name__)
 @metricas_bp.route("/indicadores")
 @login_required
 def vista_indicadores():
-    """Renderiza la vista HTML del Dashboard de Indicadores de Tesis."""
+    """Renderiza la vista HTML del Dashboard de Indicadores Operativos."""
     if not current_user.es_admin():
         from flask import abort
         abort(403)
@@ -28,17 +28,17 @@ def vista_indicadores():
 
 
 def _parsear_rango(req) -> tuple:
-    """Parsea fecha_inicio y fecha_fin de los query params."""
+    """Parsea fecha_inicio y fecha_fin de los query params, con fechas por defecto 2026-09-23 y 2026-11-28."""
     desde = req.args.get("desde", "")
     hasta = req.args.get("hasta", "")
     area  = req.args.get("area", "")
 
     try:
-        fi = date.fromisoformat(desde) if desde else date(2026, 7, 1)
-        ff = date.fromisoformat(hasta) if hasta else date(2026, 7, 8)
+        fi = date.fromisoformat(desde) if desde else date(2026, 9, 23)
+        ff = date.fromisoformat(hasta) if hasta else date(2026, 11, 28)
     except ValueError:
-        fi = date(2026, 7, 1)
-        ff = date(2026, 7, 8)
+        fi = date(2026, 9, 23)
+        ff = date(2026, 11, 28)
 
     return fi, ff, area
 
@@ -47,9 +47,8 @@ def _parsear_rango(req) -> tuple:
 @login_required
 def api_snapshot_tesis():
     """
-    Snapshot consolidado de TODOS los indicadores de la tesis.
-    Combina indicadores de negocio + servidor en un solo JSON.
-
+    Snapshot consolidado de los indicadores operativos del sistema.
+    Combina indicadores de servicio + servidor en un solo JSON.
     Query params: desde, hasta, area (opcionales)
     """
     fi, ff, area = _parsear_rango(request)
@@ -99,9 +98,9 @@ def api_replicacion():
 @login_required
 def api_planilla():
     """
-    GET:  Consulta las horas de procesamiento de planilla en el rango.
+    GET:  Consulta las horas de consolidación de asistencia en el rango.
     POST: Registra las horas invertidas por RRHH para una fecha.
-          Body JSON: { "fecha": "2026-07-15", "horas": 4.5 }
+          Body JSON: { "fecha": "2026-11-28", "horas": 1.5 }
     """
     if request.method == "POST":
         data = request.get_json(silent=True) or {}

@@ -4,6 +4,7 @@ app/controllers/auth_controller.py — Login / Logout
 from datetime import datetime, timezone
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_user, logout_user, login_required, current_user
+from sqlalchemy import or_, func
 
 from app import db
 from app.models.usuario  import Usuario
@@ -18,11 +19,22 @@ def login():
         return redirect(url_for("dashboard.index"))
 
     if request.method == "POST":
-        username = request.form.get("username", "").strip()
-        password = request.form.get("password", "")
-        remember = request.form.get("remember") == "on"
+        identifier = request.form.get("username", "").strip()
+        password   = request.form.get("password", "")
+        remember   = request.form.get("remember") == "on"
 
-        usuario = Usuario.query.filter_by(username=username, activo=True).first()
+        if not identifier or not password:
+            flash("Por favor ingresa tu usuario/correo y contraseña.", "warning")
+            return render_template("auth/login.html")
+
+        # Búsqueda insensible a mayúsculas por username o email
+        usuario = Usuario.query.filter(
+            or_(
+                func.lower(Usuario.username) == identifier.lower(),
+                func.lower(Usuario.email) == identifier.lower()
+            ),
+            Usuario.activo == True
+        ).first()
 
         if usuario and usuario.check_password(password):
             usuario.last_login = datetime.now(timezone.utc)
@@ -31,13 +43,16 @@ def login():
 
             audit_service.Log(
                 accion="LOGIN",
-                descripcion=f"Usuario '{username}' inició sesión correctamente.",
+                descripcion=f"Usuario '{usuario.username}' inició sesión correctamente.",
             )
 
             next_page = request.args.get("next")
-            return redirect(next_page or url_for("dashboard.index"))
+            # Validación de redirección segura (evitar open redirect)
+            if not next_page or not next_page.startswith("/") or next_page.startswith("//"):
+                next_page = url_for("dashboard.index")
+            return redirect(next_page)
         else:
-            flash("Credenciales incorrectas. Intenta nuevamente.", "danger")
+            flash("Credenciales incorrectas o usuario inactivo. Intenta nuevamente.", "danger")
 
     return render_template("auth/login.html")
 
@@ -45,11 +60,11 @@ def login():
 @auth_bp.route("/logout")
 @login_required
 def logout():
-    nombre = current_user.username
+    username = current_user.username
     audit_service.Log(
         accion="LOGOUT",
-        descripcion=f"Usuario '{nombre}' cerró sesión.",
+        descripcion=f"Usuario '{username}' cerró sesión.",
     )
     logout_user()
-    flash("Sesión cerrada correctamente.", "info")
+    flash("Has cerrado sesión correctamente.", "info")
     return redirect(url_for("auth.login"))

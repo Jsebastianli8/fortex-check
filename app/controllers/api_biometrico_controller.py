@@ -1,20 +1,20 @@
-﻿"""
-app/controllers/api_biometrico_controller.py â€” Endpoint centralizado de marcaciÃ³n biomÃ©trica
+"""
+app/controllers/api_biometrico_controller.py — Endpoint centralizado de marcación biométrica
 
-DISEÃ‘O (Tesis):
+DISEÑO (Tesis):
   - Endpoint POST /api/marcar que recibe marcaciones desde terminales ZKTeco
-    u otros dispositivos que soporten verificaciÃ³n por Huella o Facial.
+    u otros dispositivos que soporten verificación por Huella o Facial.
   - Independiente de la marca del hardware: solo requiere dni, timestamp y tipo_verificacion.
-  - Registra mÃ©tricas de rendimiento (tiempo de respuesta, replicaciÃ³n cloud).
+  - Registra métricas de rendimiento (tiempo de respuesta, replicación cloud).
 
 FLUJO:
   1. Recibe POST con {dni, timestamp, tipo_verificacion}
   2. Busca al empleado por DNI (o biometrico_id)
-  3. Inserta la marcaciÃ³n en MySQL (primario GARANTIZADO)
+  3. Inserta la marcación en MySQL (primario GARANTIZADO)
   4. Sincroniza con Supabase (best-effort, no bloquea)
-  5. Registra mÃ©tricas del servidor (TPR, PRC)
+  5. Registra métricas del servidor (TPR, PRC)
   6. Procesa asistencia en vivo
-  7. Retorna JSON con confirmaciÃ³n
+  7. Retorna JSON con confirmación
 """
 import time
 import logging
@@ -37,9 +37,9 @@ api_bio_bp = Blueprint("api_biometrico", __name__)
 @api_bio_bp.route("/api/marcar", methods=["POST"])
 def marcar():
     """
-    Endpoint centralizado de marcaciÃ³n biomÃ©trica hÃ­brida.
+    Endpoint centralizado de marcación biométrica híbrida.
 
-    ParÃ¡metros POST (JSON):
+    Parámetros POST (JSON):
         - dni (str):               DNI del empleado o id_empleado
         - timestamp (str):         Fecha y hora ISO-8601 (ej. 2026-07-15T08:05:30)
         - tipo_verificacion (str): 'Huella' o 'Facial'
@@ -63,7 +63,7 @@ def marcar():
     """
     t_inicio = time.time()
 
-    # â”€â”€ 1. Parsear parÃ¡metros â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    # â”€â”€ 1. Parsear parámetros â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     data = request.get_json(silent=True) or {}
 
     dni                = str(data.get("dni", "")).strip()
@@ -90,13 +90,13 @@ def marcar():
     except ValueError:
         return jsonify({
             "ok": False,
-            "error": f"Formato de timestamp invÃ¡lido: '{timestamp_str}'. Use ISO-8601 (ej. 2026-07-15T08:05:30)"
+            "error": f"Formato de timestamp inválido: '{timestamp_str}'. Use ISO-8601 (ej. 2026-07-15T08:05:30)"
         }), 400
 
     # â”€â”€ 2. Buscar empleado â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     empleado = Empleado.query.filter_by(dni=dni, activo=True).first()
 
-    # Fallback: buscar por biometrico_id si se proporcionÃ³
+    # Fallback: buscar por biometrico_id si se proporcionó
     if empleado is None and biometrico_id_raw is not None:
         try:
             bio_id = int(biometrico_id_raw)
@@ -107,11 +107,11 @@ def marcar():
     if empleado is None:
         return jsonify({
             "ok": False,
-            "error": f"No se encontrÃ³ empleado activo con DNI '{dni}'."
+            "error": f"No se encontró empleado activo con DNI '{dni}'."
         }), 404
 
-    # â”€â”€ 3. Determinar tipo de marcaciÃ³n (entrada/salida) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-    # HeurÃ­stica: si ya tiene marcaciÃ³n de entrada hoy, la siguiente es salida
+    # â”€â”€ 3. Determinar tipo de marcación (entrada/salida) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    # Heurística: si ya tiene marcación de entrada hoy, la siguiente es salida
     hoy = ts.date()
     inicio_dia = datetime.combine(hoy, datetime.min.time())
     fin_dia    = datetime.combine(hoy, datetime.max.time())
@@ -126,7 +126,7 @@ def marcar():
         .all()
     )
 
-    # Si no tiene marcaciones hoy â†’ entrada; si tiene nÃºmero par â†’ entrada; impar â†’ salida
+    # Si no tiene marcaciones hoy â†’ entrada; si tiene número par â†’ entrada; impar â†’ salida
     tipo_marca = "entrada" if len(marcaciones_hoy) % 2 == 0 else "salida"
 
     # â”€â”€ 4. Verificar duplicado exacto â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -138,10 +138,10 @@ def marcar():
     if duplicado:
         return jsonify({
             "ok": False,
-            "error": f"Ya existe una marcaciÃ³n idÃ©ntica (id={duplicado.id}) para este empleado en {timestamp_str}."
+            "error": f"Ya existe una marcación idéntica (id={duplicado.id}) para este empleado en {timestamp_str}."
         }), 409
 
-    # â”€â”€ 5. Insertar marcaciÃ³n en MySQL (GARANTIZADO) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    # â”€â”€ 5. Insertar marcación en MySQL (GARANTIZADO) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     marcacion = Marcacion(
         empleado_id=empleado.id,
         timestamp_marcacion=ts,
@@ -154,7 +154,7 @@ def marcar():
     db.session.commit()
 
     log.info(
-        f"[API /api/marcar] MarcaciÃ³n registrada: "
+        f"[API /api/marcar] Marcación registrada: "
         f"emp={empleado.nombre_completo} dni={dni} tipo={tipo_marca} "
         f"verificacion={tipo_verificacion} ts={ts}"
     )
@@ -173,9 +173,9 @@ def marcar():
         resultado_supa = SupabaseService().SincronizarAsistencia(payload_supa)
         replicado = resultado_supa.get("ok", False)
     except Exception as e:
-        log.warning(f"[API /api/marcar] Supabase best-effort fallÃ³: {e}")
+        log.warning(f"[API /api/marcar] Supabase best-effort falló: {e}")
 
-    # â”€â”€ 7. Registrar mÃ©tricas del servidor â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    # â”€â”€ 7. Registrar métricas del servidor â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     t_fin = time.time()
     tiempo_respuesta_ms = round((t_fin - t_inicio) * 1000, 2)
 
@@ -186,7 +186,7 @@ def marcar():
             replicado_supabase=replicado,
         )
     except Exception as e:
-        log.warning(f"[API /api/marcar] Error registrando mÃ©tricas: {e}")
+        log.warning(f"[API /api/marcar] Error registrando métricas: {e}")
 
     # â”€â”€ 8. Procesar asistencia en vivo â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     try:
@@ -212,12 +212,12 @@ def marcar():
 @api_bio_bp.route("/api/marcar", methods=["GET"])
 def marcar_info():
     """
-    DocumentaciÃ³n del endpoint para desarrollo/testing.
+    Documentación del endpoint para desarrollo/testing.
     """
     return jsonify({
         "endpoint": "/api/marcar",
         "metodo":   "POST",
-        "descripcion": "Endpoint centralizado de marcaciÃ³n biomÃ©trica hÃ­brida (ZKTeco / otros)",
+        "descripcion": "Endpoint centralizado de marcación biométrica híbrida (ZKTeco / otros)",
         "parametros": {
             "dni":               "(str, obligatorio) DNI del empleado",
             "timestamp":         "(str, obligatorio) Fecha y hora ISO-8601",

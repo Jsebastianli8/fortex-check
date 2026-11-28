@@ -1,5 +1,5 @@
-﻿"""
-app/controllers/dashboard_controller.py â€” KPIs y datos para grÃ¡ficos Chart.js con filtros dinÃ¡micos por rango de fecha
+"""
+app/controllers/dashboard_controller.py — KPIs y datos para gráficos Chart.js con filtros dinámicos por rango de fecha
                                           + Dashboards RBAC: /dashboard/rrhh y /dashboard/soporte
 """
 from datetime import date, datetime
@@ -32,7 +32,7 @@ def index():
 
 
 # â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-# DASHBOARD RRHH â€” Acceso: admin_ti, rrhh
+# DASHBOARD RRHH — Acceso: admin_ti, rrhh
 # Listado de asistencias en tiempo real (Huella/Facial), II, TA
 # â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -50,7 +50,7 @@ def dashboard_rrhh():
 @role_required("admin_ti", "rrhh")
 def api_rrhh_asistencias_realtime():
     """
-    Retorna las Ãºltimas N marcaciones del dÃ­a, diferenciando Huella y Facial.
+    Retorna las últimas N marcaciones del día, diferenciando Huella y Facial.
     Query params: limit (default 50)
     """
     hoy = date.today()
@@ -99,7 +99,7 @@ def api_rrhh_asistencias_realtime():
 @role_required("admin_ti", "rrhh")
 def api_rrhh_indicadores():
     """
-    Indicadores de negocio (II, TA) + desglose biomÃ©trico para el Dashboard RRHH.
+    Indicadores de negocio (II, TA) + desglose biométrico para el Dashboard RRHH.
     Query params: desde, hasta, area (opcionales)
     """
     desde = request.args.get("desde", "")
@@ -137,7 +137,7 @@ def api_rrhh_indicadores():
 
 
 # â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-# DASHBOARD SOPORTE â€” Acceso: admin_ti
+# DASHBOARD SOPORTE — Acceso: admin_ti
 # Modulo de Operaciones Tecnicas: Disponibilidad y Telemetria
 # â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -145,7 +145,7 @@ def api_rrhh_indicadores():
 @login_required
 @role_required("admin_ti")
 def dashboard_soporte():
-    """Renderiza el Dashboard de Soporte TÃ©cnico."""
+    """Renderiza el Dashboard de Soporte Técnico."""
     hoy = date.today()
     return render_template("dashboard/soporte.html", hoy=hoy)
 
@@ -155,7 +155,7 @@ def dashboard_soporte():
 @role_required("admin_ti")
 def api_soporte_metricas():
     """
-    MÃ©tricas del servidor: DS, TPR, PRC con detalle diario.
+    Métricas del servidor: DS, TPR, PRC con detalle diario.
     Query params: desde, hasta (opcionales)
     """
     desde = request.args.get("desde", "")
@@ -197,7 +197,7 @@ def api_soporte_registrar_marcacion():
         try:
             ts = datetime.fromisoformat(timestamp_str)
         except ValueError:
-            return jsonify({"ok": False, "error": f"Timestamp invÃ¡lido: '{timestamp_str}'"}), 400
+            return jsonify({"ok": False, "error": f"Timestamp inválido: '{timestamp_str}'"}), 400
 
     if tipo_verificacion not in ("Huella", "Facial"):
         tipo_verificacion = "Huella"
@@ -236,7 +236,7 @@ def api_soporte_registrar_marcacion():
     db.session.add(marcacion)
     db.session.commit()
 
-    # â”€â”€ ReplicaciÃ³n hacia Supabase (Best-effort / Resiliente) â”€â”€â”€
+    # â”€â”€ Replicación hacia Supabase (Best-effort / Resiliente) â”€â”€â”€
     replicado_exitoso = False
     try:
         payload_supa = {
@@ -252,16 +252,16 @@ def api_soporte_registrar_marcacion():
             "fuente": "manual",
             "tipo_verificacion": tipo_verificacion,
         }
-        # EnvÃ­o con fallback seguro para no comprometer el flujo principal si Supabase falla
+        # Envío con fallback seguro para no comprometer el flujo principal si Supabase falla
         replicado_exitoso = replicar_asistencia_supabase(payload_supa)
     except Exception as e:
-        log.warning(f"[Dashboard Soporte] Error en sincronizaciÃ³n con Supabase (best-effort): {e}")
+        log.warning(f"[Dashboard Soporte] Error en sincronización con Supabase (best-effort): {e}")
         replicado_exitoso = False
 
     t_fin = time.time()
     tiempo_ms = round((t_fin - t_inicio) * 1000, 2)
 
-    # Registrar mÃ©trica del servidor
+    # Registrar métrica del servidor
     try:
         metricas_service.RegistrarMetricaMarcacion(
             fecha=hoy,
@@ -269,7 +269,7 @@ def api_soporte_registrar_marcacion():
             replicado_supabase=replicado_exitoso,
         )
     except Exception as e:
-        log.warning(f"[Dashboard Soporte] Error registrando mÃ©tricas: {e}")
+        log.warning(f"[Dashboard Soporte] Error registrando métricas: {e}")
 
     return jsonify({
         "ok":                  True,
@@ -298,16 +298,16 @@ def api_kpis():
     area         = request.args.get("area",         "")
 
     if not fecha_inicio:
-        fecha_inicio = "2026-07-01"
+        fecha_inicio = "2026-09-23"
     if not fecha_fin:
-        fecha_fin = "2026-07-08"
+        fecha_fin = "2026-11-28"
 
     try:
         fi = date.fromisoformat(fecha_inicio)
         ff = date.fromisoformat(fecha_fin)
     except ValueError:
-        fi = date(2026, 7, 1)
-        ff = date(2026, 7, 8)
+        fi = date(2026, 9, 23)
+        ff = date(2026, 11, 28)
 
     return jsonify(_calcular_kpis_rango(fi, ff, area))
 
@@ -320,16 +320,16 @@ def api_tendencia_tardanzas():
     area         = request.args.get("area",         "")
 
     if not fecha_inicio:
-        fecha_inicio = "2026-07-01"
+        fecha_inicio = "2026-09-23"
     if not fecha_fin:
-        fecha_fin = "2026-07-08"
+        fecha_fin = "2026-11-28"
 
     try:
         fi = date.fromisoformat(fecha_inicio)
         ff = date.fromisoformat(fecha_fin)
     except ValueError:
-        fi = date(2026, 7, 1)
-        ff = date(2026, 7, 8)
+        fi = date(2026, 9, 23)
+        ff = date(2026, 11, 28)
 
     query = (
         db.session.query(Asistencia.fecha, func.count(Asistencia.id))
@@ -341,7 +341,7 @@ def api_tendencia_tardanzas():
 
     filas = query.group_by(Asistencia.fecha).order_by(Asistencia.fecha).all()
 
-    # Formatear etiquetas de dÃ­as
+    # Formatear etiquetas de días
     labels = [f.fecha.strftime('%d/%m') for f in filas]
     data   = [f[1] for f in filas]
 
@@ -359,16 +359,16 @@ def api_distribucion_descuentos():
     area         = request.args.get("area",         "")
 
     if not fecha_inicio:
-        fecha_inicio = "2026-07-01"
+        fecha_inicio = "2026-09-23"
     if not fecha_fin:
-        fecha_fin = "2026-07-08"
+        fecha_fin = "2026-11-28"
 
     try:
         fi = date.fromisoformat(fecha_inicio)
         ff = date.fromisoformat(fecha_fin)
     except ValueError:
-        fi = date(2026, 7, 1)
-        ff = date(2026, 7, 8)
+        fi = date(2026, 9, 23)
+        ff = date(2026, 11, 28)
 
     query = (
         db.session.query(Empleado.campana, func.count(Asistencia.id))
@@ -400,16 +400,16 @@ def api_top_criticos():
     area         = request.args.get("area",         "")
 
     if not fecha_inicio:
-        fecha_inicio = "2026-07-01"
+        fecha_inicio = "2026-09-23"
     if not fecha_fin:
-        fecha_fin = "2026-07-08"
+        fecha_fin = "2026-11-28"
 
     try:
         fi = date.fromisoformat(fecha_inicio)
         ff = date.fromisoformat(fecha_fin)
     except ValueError:
-        fi = date(2026, 7, 1)
-        ff = date(2026, 7, 8)
+        fi = date(2026, 9, 23)
+        ff = date(2026, 11, 28)
 
     query = (
         db.session.query(
@@ -456,13 +456,13 @@ def api_top_criticos():
 @dashboard_bp.route("/api/dashboard/campanas")
 @login_required
 def api_campanas():
-    """Lista de Ã¡reas Ãºnicas para los filtros del frontend."""
+    """Lista de áreas únicas para los filtros del frontend."""
     campanas = db.session.query(Empleado.campana).distinct().order_by(Empleado.campana).all()
     return jsonify([c[0] for c in campanas])
 
 
 # â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-# Helpers privados de cÃ¡lculo de rango
+# Helpers privados de cálculo de rango
 # â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def _calcular_kpis_rango(fi: date, ff: date, area: str) -> dict:
@@ -492,7 +492,7 @@ def _calcular_kpis_rango(fi: date, ff: date, area: str) -> dict:
     val_minutos = minutos_query.scalar()
     minutos_total = int(val_minutos) if val_minutos is not None else 0
 
-    # Ãndice de Ausentismo Semanal (Faltas con respecto al total registrado)
+    # Ándice de Ausentismo Semanal (Faltas con respecto al total registrado)
     pct_ausentismo = round(faltas / total * 100, 1) if total else 0.0
 
     return {

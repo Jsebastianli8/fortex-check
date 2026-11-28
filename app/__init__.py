@@ -1,11 +1,12 @@
-﻿"""
-app/__init__.py â€” Application Factory
+"""
+app/__init__.py — Application Factory
 """
 import os
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_login import LoginManager
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.config import config_by_name
 
@@ -13,7 +14,7 @@ db = SQLAlchemy()
 migrate = Migrate()
 login_manager = LoginManager()
 login_manager.login_view = "auth.login"
-login_manager.login_message = "Inicia sesiÃ³n para continuar."
+login_manager.login_message = "Inicia sesión para continuar."
 login_manager.login_message_category = "warning"
 
 
@@ -27,6 +28,9 @@ def create_app(config_name: str = None) -> Flask:
         static_folder="static",
     )
     app.config.from_object(config_by_name[config_name])
+
+    # Compatibilidad con terminación SSL/HTTPS detrás del proxy inverso de Railway
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     # Extensiones
     db.init_app(app)
@@ -58,7 +62,7 @@ def create_app(config_name: str = None) -> Flask:
     app.register_blueprint(api_bio_bp)
     app.register_blueprint(metricas_bp)
 
-    # Filtro Jinja2 para formateo de fechas
+    # Filtros Jinja2 para formateo de fechas
     @app.template_filter("fecha_es")
     def fecha_es(value):
         if value is None:
@@ -78,4 +82,3 @@ def create_app(config_name: str = None) -> Flask:
             return str(value)
 
     return app
-

@@ -1,4 +1,4 @@
-﻿"""
+"""
 Fortex-Check — Entry Point
 Ejecutar: python run.py
 """
